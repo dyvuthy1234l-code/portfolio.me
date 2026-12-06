@@ -3,429 +3,234 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 /**
- * Procedural 1024x1024 PBR Texture Pack for the 3D Electronic Iron-Spider Mask:
- * - colorMap: Deep metallic crimson + matte obsidian carbon hex panels + crisp dark grooves
- * - emissiveMap: Glowing electric-cyan & ruby-crimson microchip PCB spider-webbing
- * - bumpMap: Raised metallic web ribs + micro-hex armor texture
+ * Build a custom sculpted 3D curved diamond-blade lance segment along a CatmullRomCurve3.
+ * Produces authentic Tang San Eight Spider Lances (`八蛛矛`) sword-like double-edged ridges
+ * tapering to a razor-sharp curved tip (NOT plain round pipes!).
  */
-function createSpiderMaskTextures() {
-  const size = 1024;
-  const colCanvas = document.createElement('canvas');
-  const emiCanvas = document.createElement('canvas');
-  const bmpCanvas = document.createElement('canvas');
-  colCanvas.width = emiCanvas.width = bmpCanvas.width = size;
-  colCanvas.height = emiCanvas.height = bmpCanvas.height = size;
+function buildSculptedBladeGeometry(curve, segments, widthFn, thicknessFn) {
+  const frames = curve.computeFrenetFrames(segments, false);
+  const verts = [];
+  const uvs = [];
+  const indices = [];
 
-  const cCtx = colCanvas.getContext('2d');
-  const eCtx = emiCanvas.getContext('2d');
-  const bCtx = bmpCanvas.getContext('2d');
+  // 4-point sharp diamond cross-section (outer edge, front ridge, inner edge, back ridge)
+  const ringVerts = 5; // closed seam (0..4 where 4 === 0)
 
-  // 1. Base Metallic Crimson-Left / Carbon-Titanium-Right Armor Fill
-  const baseGrad = cCtx.createLinearGradient(0, 0, size, 0);
-  baseGrad.addColorStop(0, '#0f172a');
-  baseGrad.addColorStop(0.24, '#7f1030');
-  baseGrad.addColorStop(0.5, '#b91c3c');
-  baseGrad.addColorStop(0.76, '#132a4c');
-  baseGrad.addColorStop(1, '#0f172a');
-  cCtx.fillStyle = baseGrad;
-  cCtx.fillRect(0, 0, size, size);
+  for (let i = 0; i <= segments; i += 1) {
+    const t = i / segments;
+    const center = curve.getPointAt(t);
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+    const w = Math.max(0.001, widthFn(t));
+    const th = Math.max(0.001, thicknessFn(t));
 
-  eCtx.fillStyle = '#000000';
-  eCtx.fillRect(0, 0, size, size);
+    // Diamond profile in local (N, B) plane: sharp blades on ±N, beveled spine ridges on ±B
+    const profile = [
+      [w, 0],        // 0: outer razor cutting edge
+      [0, th],       // 1: front specular spine ridge
+      [-w * 0.72, 0], // 2: inner cutting edge
+      [0, -th],      // 3: back specular spine ridge
+      [w, 0],        // 4: seam closure
+    ];
 
-  bCtx.fillStyle = '#707070';
-  bCtx.fillRect(0, 0, size, size);
-
-  // Subtle Carbon-Hex Micro-Armor Texture across mask
-  cCtx.strokeStyle = 'rgba(0, 0, 0, 0.22)';
-  cCtx.lineWidth = 1.2;
-  bCtx.strokeStyle = '#555555';
-  bCtx.lineWidth = 1.2;
-  for (let y = 0; y < size; y += 22) {
-    for (let x = 0; x < size; x += 26) {
-      const ox = (Math.floor(y / 22) % 2) * 13;
-      cCtx.strokeRect(x + ox, y, 16, 14);
-      bCtx.strokeRect(x + ox, y, 16, 14);
+    for (let j = 0; j < ringVerts; j += 1) {
+      const [px, py] = profile[j];
+      const vx = center.x + N.x * px + B.x * py;
+      const vy = center.y + N.y * px + B.y * py;
+      const vz = center.z + N.z * px + B.z * py;
+      verts.push(vx, vy, vz);
+      uvs.push(j / 4, t);
     }
   }
 
-  // 2. Iconic Electronic Spider-Man Webbing Centered on Front Face UV (u = 0.5, v = 0.48)
-  const cx = size * 0.5;
-  const cy = size * 0.48;
-  const spokeCount = 16;
-
-  // Radial Web Spokes
-  for (let i = 0; i < spokeCount; i += 1) {
-    const ang = (i / spokeCount) * Math.PI * 2;
-    const x2 = cx + Math.cos(ang) * size * 0.56;
-    const y2 = cy + Math.sin(ang) * size * 0.56;
-
-    // Dark recessed armor groove on albedo
-    cCtx.beginPath();
-    cCtx.moveTo(cx, cy);
-    cCtx.lineTo(x2, y2);
-    cCtx.strokeStyle = '#090d16';
-    cCtx.lineWidth = 5;
-    cCtx.stroke();
-
-    // Raised web rib on bump map
-    bCtx.beginPath();
-    bCtx.moveTo(cx, cy);
-    bCtx.lineTo(x2, y2);
-    bCtx.strokeStyle = '#e8e8e8';
-    bCtx.lineWidth = 4;
-    bCtx.stroke();
-
-    // Glowing Electronic PCB Circuit Trace on Emissive Map (Crimson Left / Cyan Right!)
-    const isRight = Math.cos(ang) >= 0;
-    eCtx.beginPath();
-    eCtx.moveTo(cx, cy);
-    eCtx.lineTo(x2, y2);
-    eCtx.strokeStyle = isRight ? '#38bdf8' : '#fb7185';
-    eCtx.lineWidth = 2.4;
-    eCtx.stroke();
+  for (let i = 0; i < segments; i += 1) {
+    for (let j = 0; j < ringVerts - 1; j += 1) {
+      const a = i * ringVerts + j;
+      const b = (i + 1) * ringVerts + j;
+      const c = (i + 1) * ringVerts + (j + 1);
+      const d = i * ringVerts + (j + 1);
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
   }
 
-  // Concentric Scalloped Spider-Web Rings + Glowing Micro-Vias
-  const radii = [68, 132, 204, 286, 376, 470];
-  radii.forEach((r, rIdx) => {
-    for (let i = 0; i < spokeCount; i += 1) {
-      const a1 = (i / spokeCount) * Math.PI * 2;
-      const a2 = ((i + 1) / spokeCount) * Math.PI * 2;
-      const x1 = cx + Math.cos(a1) * r;
-      const y1 = cy + Math.sin(a1) * r;
-      const x2 = cx + Math.cos(a2) * r;
-      const y2 = cy + Math.sin(a2) * r;
-      const mx = cx + Math.cos((a1 + a2) * 0.5) * r * 0.88;
-      const my = cy + Math.sin((a1 + a2) * 0.5) * r * 0.88;
-
-      cCtx.beginPath();
-      cCtx.moveTo(x1, y1);
-      cCtx.quadraticCurveTo(mx, my, x2, y2);
-      cCtx.strokeStyle = '#090d16';
-      cCtx.lineWidth = 4.2;
-      cCtx.stroke();
-
-      bCtx.beginPath();
-      bCtx.moveTo(x1, y1);
-      bCtx.quadraticCurveTo(mx, my, x2, y2);
-      bCtx.strokeStyle = '#dcdcdc';
-      bCtx.lineWidth = 3.2;
-      bCtx.stroke();
-
-      const isRight = Math.cos((a1 + a2) * 0.5) >= 0;
-      eCtx.beginPath();
-      eCtx.moveTo(x1, y1);
-      eCtx.quadraticCurveTo(mx, my, x2, y2);
-      eCtx.strokeStyle = isRight ? 'rgba(56, 189, 248, 0.72)' : 'rgba(244, 63, 94, 0.72)';
-      eCtx.lineWidth = rIdx < 3 ? 2.2 : 1.5;
-      eCtx.stroke();
-
-      // Solder micro-via dot at intersections
-      if (rIdx < 4) {
-        eCtx.beginPath();
-        eCtx.arc(x1, y1, 3.6, 0, Math.PI * 2);
-        eCtx.fillStyle = Math.cos(a1) >= 0 ? '#e0f2fe' : '#fecdd3';
-        eCtx.fill();
-      }
-    }
-  });
-
-  const colorMap = new THREE.CanvasTexture(colCanvas);
-  const emissiveMap = new THREE.CanvasTexture(emiCanvas);
-  const bumpMap = new THREE.CanvasTexture(bmpCanvas);
-  colorMap.colorSpace = THREE.SRGBColorSpace;
-  emissiveMap.colorSpace = THREE.SRGBColorSpace;
-  return { colorMap, emissiveMap, bumpMap };
-}
-
-/**
- * Build a sculpted anatomical 3D Iron-Spider Head Geometry (cranium, brow ridge, cheek taper, chin)
- * with front-projected UVs so the procedural PCB spider-webbing radiates cleanly from the nose bridge!
- */
-function buildSculptedSpiderHead() {
-  const geo = new THREE.SphereGeometry(0.54, 48, 40);
-  const pos = geo.attributes.position;
-  const uv = geo.attributes.uv;
-  const v = new THREE.Vector3();
-
-  for (let i = 0; i < pos.count; i += 1) {
-    v.fromBufferAttribute(pos, i);
-    const nx = v.x / 0.54;
-    const ny = v.y / 0.54;
-    const nz = v.z / 0.54;
-
-    // Anatomical heroic head proportions: taller cranium, sleek tapered jaw & chin
-    let x = v.x * 0.9;
-    let y = v.y * 1.18;
-    let z = v.z * 1.04;
-
-    // Taper lower jaw & chin cleanly
-    if (ny < 0) {
-      const jawFactor = 1.0 - Math.pow(Math.abs(ny), 1.35) * 0.32;
-      x *= jawFactor;
-      if (nz > 0) {
-        z *= 1.0 - Math.abs(ny) * 0.14;
-      }
-    }
-    // Slight heroic brow ridge & temple sculpt
-    if (nz > 0.25 && ny > 0.08 && ny < 0.45) {
-      z += 0.032 * Math.exp(-Math.pow((ny - 0.24) / 0.14, 2));
-    }
-    // Cheekbone angular facet
-    if (nz > 0.1 && ny < 0.05 && ny > -0.42) {
-      x += Math.sign(nx) * 0.024 * Math.exp(-Math.pow((ny + 0.14) / 0.18, 2));
-    }
-
-    pos.setXYZ(i, x, y, z);
-
-    // Front planar-spherical UV projection centered on face (+Z) so web spokes center on nose bridge!
-    const uVal = 0.5 + (x / 1.05);
-    const vVal = 0.5 + (y / 1.28);
-    uv.setXY(i, Math.min(1, Math.max(0, uVal)), Math.min(1, Math.max(0, vVal)));
-  }
-
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
 }
 
 /**
- * Build a REAL 3D Sculpted Curved Iron-Spider Eye Assembly (beveled obsidian frame + blazing cyan lens)
- * mirrored cleanly for left (`side = -1`) and right (`side = 1`).
+ * Build ONE complete articulated 3D Tang San Spider Lance (`八蛛矛` limb):
+ *   Dorsal Socket -> Curved Armored Carapace Femur (with serrated dorsal spikes + gold energy vein)
+ *   -> Horned Diamond Knee Crest + Glowing Violet/Gold Spirit Core
+ *   -> Sweeping Curved Double-Edged Scythe Spear Blade + Glowing Plasma Edge Vein + Sharp Barbs!
  */
-function buildSpiderEye3D(side, frameMat, lensMat) {
-  const group = new THREE.Group();
+function buildTangSanLance3D(cfg, mats) {
+  const {
+    side,       // -1 (left) or +1 (right)
+    tier,       // 0 (top crown lance) .. 3 (lower flank lance)
+    attachPos,  // [x, y, z] behind Vuthy's spine
+    upperRotZ,
+    upperRotY,
+    upperRotX,
+    kneeRotZ,
+    kneeRotY,
+    kneeRotX,
+    femurLen,
+    bladeLen,
+    scale = 1.0,
+  } = cfg;
 
-  // Aggressive heroic angular Spider-Man eye shape
-  const outerShape = new THREE.Shape();
-  outerShape.moveTo(0.0, -0.02);
-  outerShape.quadraticCurveTo(0.11 * side, 0.11, 0.23 * side, 0.15);
-  outerShape.quadraticCurveTo(0.25 * side, 0.03, 0.18 * side, -0.05);
-  outerShape.quadraticCurveTo(0.08 * side, -0.10, 0.0, -0.02);
-
-  const frameGeo = new THREE.ExtrudeGeometry(outerShape, {
-    depth: 0.06,
-    bevelEnabled: true,
-    bevelThickness: 0.016,
-    bevelSize: 0.014,
-    bevelSegments: 3,
-    curveSegments: 18,
-  });
-
-  // Bend the extruded eye along the curved face cylinder so it wraps seamlessly onto the 3D mask!
-  const bendOnHead = (geometry, zPush = 0) => {
-    const p = geometry.attributes.position;
-    for (let i = 0; i < p.count; i += 1) {
-      const px = p.getX(i);
-      const py = p.getY(i);
-      const pz = p.getZ(i);
-      const curveBack = -0.34 * px * px - 0.14 * py * py;
-      p.setXYZ(i, px, py, pz + curveBack + zPush);
-    }
-    geometry.computeVertexNormals();
-  };
-  bendOnHead(frameGeo, 0);
-
-  const frameMesh = new THREE.Mesh(frameGeo, frameMat);
-  group.add(frameMesh);
-
-  // Inner Glowing Holographic Lens (slightly recessed inside beveled armor rim)
-  const innerShape = new THREE.Shape();
-  innerShape.moveTo(0.028 * side, -0.014);
-  innerShape.quadraticCurveTo(0.11 * side, 0.082, 0.205 * side, 0.114);
-  innerShape.quadraticCurveTo(0.215 * side, 0.025, 0.162 * side, -0.034);
-  innerShape.quadraticCurveTo(0.082 * side, -0.072, 0.028 * side, -0.014);
-
-  const lensGeo = new THREE.ExtrudeGeometry(innerShape, {
-    depth: 0.048,
-    bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.006,
-    bevelSegments: 2,
-    curveSegments: 18,
-  });
-  bendOnHead(lensGeo, 0.024);
-
-  const lensMesh = new THREE.Mesh(lensGeo, lensMat);
-  group.add(lensMesh);
-
-  group.position.set(0.042 * side, 0.065, 0.49);
-  group.rotation.y = 0.22 * side;
-  return group;
-}
-
-/**
- * Build an Articulated 3D Mechanical Titanium Iron-Spider Arm with multi-segment armor plates,
- * glowing circuit ribs, dual-ring rotary servo joints, and a tapered metallic pincer blade.
- */
-function buildIronSpiderArm3D(side, isUpper, mats) {
   const root = new THREE.Group();
-  const accentMat = side < 0 ? mats.emissiveCrimson : mats.emissiveCyan;
-  const armorMat = side < 0 ? mats.crimsonArmor : mats.titaniumArmor;
+  root.position.set(attachPos[0], attachPos[1], attachPos[2]);
+  root.scale.setScalar(scale);
 
-  // Shoulder Socket Hub
-  const shoulderHub = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), mats.darkMetal);
-  root.add(shoulderHub);
+  // Dorsal Spirit-Bone Base Socket
+  const socket = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 1), mats.obsidianCarapace);
+  root.add(socket);
 
-  // Upper Arm Pivot (articulates dynamically in animation loop!)
-  const upperPivot = new THREE.Group();
-  root.add(upperPivot);
+  // === SEGMENT 1: ARMORED CARAPACE FEMUR (Upper Lance Shaft) ===
+  const femurPivot = new THREE.Group();
+  femurPivot.rotation.set(upperRotX, upperRotY, upperRotZ);
+  root.add(femurPivot);
 
-  const upperLen = isUpper ? 1.52 : 1.16;
-  // Tapered Upper Titanium Segment
-  const upperTube = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.068, 0.095, upperLen, 10),
-    armorMat
+  const femurCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(side * 0.08, femurLen * 0.36, 0.06),
+    new THREE.Vector3(side * 0.03, femurLen * 0.72, 0.1),
+    new THREE.Vector3(0, femurLen, 0.05),
+  ]);
+
+  const femurGeo = buildSculptedBladeGeometry(
+    femurCurve,
+    18,
+    (t) => 0.092 * (1 - 0.18 * t) + 0.02 * Math.sin(t * Math.PI),
+    (t) => 0.072 * (1 - 0.14 * t)
   );
-  upperTube.position.y = upperLen * 0.5;
-  upperPivot.add(upperTube);
+  const femurMesh = new THREE.Mesh(femurGeo, mats.amethystArmor);
+  femurPivot.add(femurMesh);
 
-  // Glowing Electronic Conduit Stripe Running Along Upper Armor
-  const upperGlow = new THREE.Mesh(
-    new THREE.BoxGeometry(0.026, upperLen * 0.84, 0.145),
-    accentMat
+  // Glowing Spirit Vein Running Along Femur Spine
+  const femurVeinGeo = new THREE.TubeGeometry(femurCurve, 18, 0.017, 6, false);
+  const femurVein = new THREE.Mesh(
+    femurVeinGeo,
+    tier === 0 || tier === 2 ? mats.spiritViolet : mats.spiritGold
   );
-  upperGlow.position.y = upperLen * 0.5;
-  upperPivot.add(upperGlow);
+  femurVein.position.z = 0.052;
+  femurPivot.add(femurVein);
 
-  // Armored Collar Ring Mid-Segment
-  const midRing = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.018, 10, 20), mats.chromeTrim);
-  midRing.rotation.x = Math.PI * 0.5;
-  midRing.position.y = upperLen * 0.52;
-  upperPivot.add(midRing);
+  // Serrated Gold-Obsidian Carapace Spikes along Upper Shaft
+  [0.34, 0.62].forEach((t, sIdx) => {
+    const p = femurCurve.getPointAt(t);
+    const barb = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.19 - sIdx * 0.03, 4), mats.goldTrim);
+    barb.position.set(p.x + side * 0.06, p.y, p.z + 0.02);
+    barb.rotation.z = -side * 0.68;
+    femurPivot.add(barb);
+  });
 
-  // Elbow Rotary Servo Joint Assembly
-  const elbowPivot = new THREE.Group();
-  elbowPivot.position.y = upperLen;
-  upperPivot.add(elbowPivot);
+  // === KNEE JOINT: HORNED SPIRIT-BONE ARMOR CREST + CRYSTAL CORE ===
+  const kneeEnd = femurCurve.getPointAt(1);
+  const kneePivot = new THREE.Group();
+  kneePivot.position.copy(kneeEnd);
+  kneePivot.rotation.set(kneeRotX, kneeRotY, kneeRotZ);
+  femurPivot.add(kneePivot);
 
-  const servoCore = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.13, 18), mats.darkMetal);
-  servoCore.rotation.x = Math.PI * 0.5;
-  elbowPivot.add(servoCore);
+  // Armored Joint Collar
+  const jointGuard = new THREE.Mesh(new THREE.OctahedronGeometry(0.115, 0), mats.obsidianCarapace);
+  jointGuard.scale.set(0.9, 1.35, 0.9);
+  kneePivot.add(jointGuard);
 
-  const servoGlowRing = new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.018, 10, 24), accentMat);
-  servoGlowRing.position.z = 0.055;
-  elbowPivot.add(servoGlowRing);
+  // Fierce Upward-Sweeping Horned Knee Spur (Signature Tang San `八蛛矛` Joint Crest!)
+  const kneeHorn = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.34, 4), mats.goldTrim);
+  kneeHorn.position.set(side * 0.03, -0.06, 0.04);
+  kneeHorn.rotation.z = side * 2.55;
+  kneePivot.add(kneeHorn);
 
-  // Forearm Razor-Tapered Iron-Spider Pincer Blade
-  const foreLen = isUpper ? 1.62 : 1.32;
-  const foreBlade = new THREE.Mesh(
-    new THREE.ConeGeometry(0.088, foreLen, 8),
-    armorMat
+  // Glowing Crystal Spirit Gem embedded right at the Knee Crest
+  const kneeGem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.058, 0),
+    tier % 2 === 0 ? mats.spiritViolet : mats.spiritCyan
   );
-  foreBlade.position.y = foreLen * 0.5;
-  elbowPivot.add(foreBlade);
+  kneeGem.position.set(0, 0.02, 0.088);
+  kneePivot.add(kneeGem);
 
-  const foreEdge = new THREE.Mesh(
-    new THREE.BoxGeometry(0.022, foreLen * 0.72, 0.125),
-    accentMat
+  // === SEGMENT 2: SWEEPING CURVED RAZOR SCYTHE-SPEAR BLADE ===
+  const bladeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(-side * 0.06, bladeLen * 0.28, 0.08),
+    new THREE.Vector3(-side * 0.22, bladeLen * 0.64, 0.18),
+    new THREE.Vector3(-side * 0.48, bladeLen, 0.28),
+  ]);
+
+  // Sweeping sword-lance blade profile: widens slightly at upper-mid belly then tapers to needle point!
+  const bladeGeo = buildSculptedBladeGeometry(
+    bladeCurve,
+    24,
+    (t) => {
+      if (t < 0.22) return 0.085 + t * 0.26;
+      return Math.max(0.002, 0.142 * Math.pow(1 - (t - 0.22) / 0.78, 1.12));
+    },
+    (t) => Math.max(0.002, 0.064 * Math.pow(1 - t, 0.88))
   );
-  foreEdge.position.y = foreLen * 0.36;
-  elbowPivot.add(foreEdge);
+  const bladeMesh = new THREE.Mesh(bladeGeo, mats.amethystBlade);
+  kneePivot.add(bladeMesh);
 
-  const tipGlow = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), accentMat);
-  tipGlow.position.y = foreLen * 0.96;
-  elbowPivot.add(tipGlow);
+  // Glowing Luminous Plasma Energy Cutting Edge along the Swept Spear Blade!
+  const edgeGeo = new THREE.TubeGeometry(bladeCurve, 24, 0.015, 6, false);
+  const edgeMat =
+    tier === 0
+      ? mats.spiritGold
+      : tier === 1
+        ? mats.spiritViolet
+        : tier === 2
+          ? mats.spiritCyan
+          : mats.spiritViolet;
+  const edgeMesh = new THREE.Mesh(edgeGeo, edgeMat);
+  edgeMesh.position.set(side * 0.036, 0, 0.032);
+  kneePivot.add(edgeMesh);
 
-  // Pose the 3D Arm Dramatically Framing Vuthy's Exact Portrait Silhouette with Clean Side Margin!
-  if (isUpper) {
-    root.position.set(side * 0.46, -0.14, -0.78);
-    upperPivot.rotation.z = -side * 0.42;
-    upperPivot.rotation.x = 0.12;
-    elbowPivot.rotation.z = -side * 2.12;
-    elbowPivot.rotation.x = 0.24;
-  } else {
-    root.position.set(side * 0.62, -0.82, -0.68);
-    upperPivot.rotation.z = -side * 0.98;
-    upperPivot.rotation.x = 0.08;
-    elbowPivot.rotation.z = -side * 1.65;
-    elbowPivot.rotation.x = 0.22;
-  }
+  // Secondary Glowing Inner Vein for Rich Evolved Spirit-Bone Detailing
+  const innerEdge = new THREE.Mesh(edgeGeo, mats.spiritViolet);
+  innerEdge.scale.set(0.75, 0.92, 0.75);
+  innerEdge.position.set(-side * 0.025, 0.04, 0.02);
+  kneePivot.add(innerEdge);
+
+  // Wicked Razor Side-Fin Barb protruding off the Upper Blade Belly
+  const barbPos = bladeCurve.getPointAt(0.28);
+  const bladeBarb = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.26, 4), mats.goldTrim);
+  bladeBarb.position.set(barbPos.x + side * 0.06, barbPos.y, barbPos.z + 0.02);
+  bladeBarb.rotation.z = -side * 0.85;
+  kneePivot.add(bladeBarb);
+
+  // Blazing Needle Spear Tip Point
+  const tipPos = bladeCurve.getPointAt(1);
+  const tipSpark = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), mats.spiritWhite);
+  tipSpark.position.copy(tipPos);
+  kneePivot.add(tipSpark);
 
   return {
     root,
-    upperPivot,
-    elbowPivot,
-    baseUpperZ: upperPivot.rotation.z,
-    baseElbowZ: elbowPivot.rotation.z,
+    femurPivot,
+    kneePivot,
+    baseUpperZ: upperRotZ,
+    baseUpperY: upperRotY,
+    baseKneeZ: kneeRotZ,
     side,
-    isUpper,
+    tier,
   };
 }
 
 /**
- * Build a REAL 3D Sculpted Electronic Cyber-Spider Emblem Drone (8 articulated 3D legs + glowing reactor core)
- * hovering symmetrically in the upper-left aura space!
- */
-function buildCyberSpiderDrone3D(mats) {
-  const drone = new THREE.Group();
-
-  // Sculpted Armored Cephalothorax + Abdomen
-  const thorax = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 1), mats.crimsonArmor);
-  thorax.scale.set(1.0, 1.15, 0.85);
-  thorax.position.y = 0.11;
-  drone.add(thorax);
-
-  const abdomen = new THREE.Mesh(new THREE.OctahedronGeometry(0.21, 1), mats.titaniumArmor);
-  abdomen.scale.set(0.92, 1.38, 0.78);
-  abdomen.position.y = -0.15;
-  drone.add(abdomen);
-
-  // Glowing Electronic Core Reactor on Spider Back
-  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), mats.emissiveCyan);
-  core.position.set(0, -0.1, 0.14);
-  drone.add(core);
-
-  // 8 Sculpted 3D Metallic Electronic Spider Legs
-  const legPairs = [
-    { y: 0.15, spreadZ: 0.58, bend: 1.1, len1: 0.28, len2: 0.34, crimson: true },
-    { y: 0.07, spreadZ: 0.98, bend: 1.25, len1: 0.32, len2: 0.38, crimson: true },
-    { y: -0.02, spreadZ: 1.45, bend: 1.25, len1: 0.32, len2: 0.42, crimson: false },
-    { y: -0.10, spreadZ: 1.92, bend: 1.18, len1: 0.30, len2: 0.44, crimson: false },
-  ];
-
-  const legPivots = [];
-  legPairs.forEach((cfg, idx) => {
-    [-1, 1].forEach((side) => {
-      const legRoot = new THREE.Group();
-      legRoot.position.set(side * 0.11, cfg.y, 0);
-      legRoot.rotation.z = -side * cfg.spreadZ;
-
-      const mat = cfg.crimson ? mats.crimsonArmor : mats.titaniumArmor;
-      const glow = cfg.crimson ? mats.emissiveCrimson : mats.emissiveCyan;
-
-      const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, cfg.len1, 6), mat);
-      s1.position.y = cfg.len1 * 0.5;
-      legRoot.add(s1);
-
-      const joint = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), glow);
-      joint.position.y = cfg.len1;
-      legRoot.add(joint);
-
-      const s2Group = new THREE.Group();
-      s2Group.position.y = cfg.len1;
-      s2Group.rotation.z = -side * cfg.bend;
-      const s2 = new THREE.Mesh(new THREE.ConeGeometry(0.02, cfg.len2, 6), mat);
-      s2.position.y = cfg.len2 * 0.5;
-      s2Group.add(s2);
-      legRoot.add(s2Group);
-
-      drone.add(legRoot);
-      legPivots.push({ legRoot, baseZ: legRoot.rotation.z, side, phase: idx * 0.9 });
-    });
-  });
-
-  return { drone, legPivots };
-}
-
-/**
- * REAL THREE.JS 3D PBR ELECTRONIC SPIDER-MAN & IRON-SPIDER AURA SCENE
- * Sits directly BEHIND DY VUTHY's exact untouched full-size cutout (`/images/vuthy-cutout.png`):
- * - 4 Articulated 3D Titanium Iron-Spider Arms framing both shoulders with live kinematics
- * - Sculpted 3D Metallic Electronic Spider-Man Head (upper-right aura) tracking your mouse in 3D!
- * - Sculpted 3D 8-Legged Electronic Cyber-Spider Drone (upper-left aura) hovering symmetrically!
- * - 3D Rotating Holographic Spider-Web Halo + Rising Nanotech Aura Particles + Dynamic PBR Lights
- * - Auto-pauses when off-screen (`IntersectionObserver`), DPR=1, 30fps cap = ZERO laptop freeze!
+ * TANG SAN — EIGHT SPIDER LANCES (`八蛛矛` / BA ZHU MAO) REAL-TIME 3D PBR AURA
+ * Mounted directly behind DY VUTHY's exact untouched formal portrait cutout (`/images/vuthy-cutout.png`):
+ * - All 8 Sculpted Curved 3D Spider Lances (`4` Left + `4` Right) erupting symmetrically from behind his back
+ * - Authentic *Soul Land* evolved Obsidian-Amethyst, Imperial Gold & Sea-God Sapphire PBR metallic clearcoat
+ * - Subtle tilted floating Soul Rings (`魂环`) + rising Spirit Power (`魂力`) aura particles
+ * - Live sovereign wave breathing + aggressive battle-ready flare on hover & 3D pointer parallax
+ * - Strict IntersectionObserver off-screen pause + DPR=1 + 30fps cap = zero laptop lag!
  */
 export default function CyberSpider3DAura() {
   const hostRef = useRef(null);
@@ -446,83 +251,99 @@ export default function CyberSpider3DAura() {
     }
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    renderer.setPixelRatio(1); // Strict DPR = 1 for guaranteed zero-freeze speed
+    renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
+    renderer.toneMappingExposure = 1.28;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
 
-    // Real Studio HDR Reflections (same realism secret as the 3D Bio-Steel Heart!)
+    // Studio HDR reflections for realistic gleaming crystal-titanium lance blades
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.9;
+    scene.environmentIntensity = 1.05;
 
-    const camera = new THREE.PerspectiveCamera(38, 3 / 4, 0.1, 40);
-    camera.position.set(0, 0.15, 6.95);
+    const camera = new THREE.PerspectiveCamera(40, 3 / 4, 0.1, 40);
+    camera.position.set(0, 0.25, 7.65);
 
-    // 3-Point Bio-Steel Cinematic Studio Lighting
-    const ambient = new THREE.AmbientLight('#172554', 0.9);
+    // Tang San Sovereign Backlighting (Royal Amethyst + Sea-God Cyan + Imperial Gold Crown Rim!)
+    const ambient = new THREE.AmbientLight('#1e1b4b', 0.95);
     scene.add(ambient);
 
-    const crimsonKey = new THREE.PointLight('#ff2e55', 7.5, 14, 1.5);
-    crimsonKey.position.set(-3.2, 2.0, 2.8);
-    scene.add(crimsonKey);
+    const violetKey = new THREE.PointLight('#c084fc', 9.0, 15, 1.45);
+    violetKey.position.set(-3.0, 2.2, 2.8);
+    scene.add(violetKey);
 
-    const cyanKey = new THREE.PointLight('#38bdf8', 7.5, 14, 1.5);
-    cyanKey.position.set(3.2, 2.0, 2.8);
+    const cyanKey = new THREE.PointLight('#38bdf8', 8.5, 15, 1.45);
+    cyanKey.position.set(3.0, 2.0, 2.8);
     scene.add(cyanKey);
 
-    const crownRim = new THREE.PointLight('#bae6fd', 4.8, 12, 1.6);
-    crownRim.position.set(0, 3.1, -1.2);
-    scene.add(crownRim);
+    const goldCrown = new THREE.PointLight('#fbbf24', 6.5, 13, 1.5);
+    goldCrown.position.set(0, 3.3, 1.4);
+    scene.add(goldCrown);
 
-    // Shared PBR Materials (Clearcoat Crimson Armor, Brushed Titanium, Glowing Lenses & Conduits)
+    const crimsonCore = new THREE.PointLight('#f43f5e', 5.0, 10, 1.6);
+    crimsonCore.position.set(0, -0.4, -0.4);
+    scene.add(crimsonCore);
+
+    // PBR Materials: Evolved Eight Spider Lances (Obsidian-Amethyst + Imperial Gold + Crystal Spirit Glow)
     const mats = {
-      crimsonArmor: new THREE.MeshPhysicalMaterial({
-        color: '#9f1239',
-        metalness: 0.86,
-        roughness: 0.24,
+      obsidianCarapace: new THREE.MeshPhysicalMaterial({
+        color: '#120b24',
+        metalness: 0.92,
+        roughness: 0.22,
         clearcoat: 1.0,
         clearcoatRoughness: 0.14,
       }),
-      titaniumArmor: new THREE.MeshPhysicalMaterial({
-        color: '#0f2744',
-        metalness: 0.92,
-        roughness: 0.22,
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.18,
+      amethystArmor: new THREE.MeshPhysicalMaterial({
+        color: '#3b1566',
+        metalness: 0.88,
+        roughness: 0.2,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.12,
       }),
-      darkMetal: new THREE.MeshStandardMaterial({
-        color: '#090e1c',
-        metalness: 0.9,
-        roughness: 0.3,
+      amethystBlade: new THREE.MeshPhysicalMaterial({
+        color: '#2e1065',
+        emissive: '#581c87',
+        emissiveIntensity: 0.42,
+        metalness: 0.94,
+        roughness: 0.15,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
       }),
-      chromeTrim: new THREE.MeshStandardMaterial({
-        color: '#cbd5e1',
+      goldTrim: new THREE.MeshPhysicalMaterial({
+        color: '#f59e0b',
+        emissive: '#b45309',
+        emissiveIntensity: 0.45,
         metalness: 0.96,
-        roughness: 0.15,
+        roughness: 0.18,
+        clearcoat: 0.9,
       }),
-      emissiveCrimson: new THREE.MeshStandardMaterial({
-        color: '#fda4af',
-        emissive: '#ff2e55',
-        emissiveIntensity: 2.3,
-        roughness: 0.15,
+      spiritViolet: new THREE.MeshStandardMaterial({
+        color: '#f5d0fe',
+        emissive: '#a855f7',
+        emissiveIntensity: 2.5,
+        roughness: 0.12,
       }),
-      emissiveCyan: new THREE.MeshStandardMaterial({
+      spiritCyan: new THREE.MeshStandardMaterial({
         color: '#e0f2fe',
         emissive: '#38bdf8',
-        emissiveIntensity: 2.3,
-        roughness: 0.15,
+        emissiveIntensity: 2.4,
+        roughness: 0.12,
       }),
-      eyeLens: new THREE.MeshStandardMaterial({
+      spiritGold: new THREE.MeshStandardMaterial({
+        color: '#fef08a',
+        emissive: '#fbbf24',
+        emissiveIntensity: 2.2,
+        roughness: 0.14,
+      }),
+      spiritWhite: new THREE.MeshStandardMaterial({
         color: '#ffffff',
-        emissive: '#7dd3fc',
-        emissiveIntensity: 2.8,
+        emissive: '#e9d5ff',
+        emissiveIntensity: 3.0,
         roughness: 0.08,
-        metalness: 0.1,
       }),
     };
 
@@ -530,155 +351,164 @@ export default function CyberSpider3DAura() {
     scene.add(masterGroup);
 
     // =========================================================================
-    // 1. FOUR MASSIVE ARTICULATED 3D TITANIUM IRON-SPIDER ARMS (AURA FRAMING!)
+    // 1. ALL EIGHT SPIDER LANCES (`八蛛矛` — 4 LEFT + 4 RIGHT) WORN ON VUTHY'S BACK!
+    // Symmetrically fanned from high imperial crown spears down to sweeping lower flank blades,
+    // carefully framed so EVERY razor tip sits inside the portrait card with clean side margins!
     // =========================================================================
-    const arms = [
-      buildIronSpiderArm3D(-1, true, mats),
-      buildIronSpiderArm3D(1, true, mats),
-      buildIronSpiderArm3D(-1, false, mats),
-      buildIronSpiderArm3D(1, false, mats),
+    const tierConfigs = [
+      // Tier 0: Iconic High-Arched Crown Spider Lances soaring into upper corners, scythe tips sweeping down!
+      {
+        attachY: 0.22,
+        attachX: 0.22,
+        attachZ: -0.92,
+        upperRotZ: 0.42,
+        upperRotY: 0.26,
+        upperRotX: -0.08,
+        kneeRotZ: 1.72,
+        kneeRotY: -0.22,
+        kneeRotX: 0.24,
+        femurLen: 2.18,
+        bladeLen: 1.56,
+        scale: 1.02,
+      },
+      // Tier 1: Wide High-Knee Sovereign Spider Lances arching cleanly down-outward beside shoulders
+      {
+        attachY: -0.02,
+        attachX: 0.30,
+        attachZ: -0.82,
+        upperRotZ: 0.72,
+        upperRotY: 0.22,
+        upperRotX: -0.04,
+        kneeRotZ: 1.78,
+        kneeRotY: -0.18,
+        kneeRotX: 0.26,
+        femurLen: 1.78,
+        bladeLen: 1.46,
+        scale: 0.98,
+      },
+      // Tier 2: Mid-Flank Predatory Arachnid Lances framing upper arms with razor tips visible inside card
+      {
+        attachY: -0.32,
+        attachX: 0.36,
+        attachZ: -0.74,
+        upperRotZ: 1.02,
+        upperRotY: 0.18,
+        upperRotX: 0.02,
+        kneeRotZ: 1.68,
+        kneeRotY: -0.14,
+        kneeRotX: 0.26,
+        femurLen: 1.46,
+        bladeLen: 1.32,
+        scale: 0.93,
+      },
+      // Tier 3: Lower Guard Spider Lances curling fiercely beside suit elbows
+      {
+        attachY: -0.66,
+        attachX: 0.38,
+        attachZ: -0.68,
+        upperRotZ: 1.32,
+        upperRotY: 0.14,
+        upperRotX: 0.06,
+        kneeRotZ: 1.56,
+        kneeRotY: -0.12,
+        kneeRotX: 0.24,
+        femurLen: 1.24,
+        bladeLen: 1.14,
+        scale: 0.88,
+      },
     ];
-    arms.forEach((a) => masterGroup.add(a.root));
 
-    // =========================================================================
-    // 2. REAL 3D SCULPTED ELECTRONIC SPIDER-MAN MASKED HEAD (Upper-Right Aura!)
-    // =========================================================================
-    const maskTextures = createSpiderMaskTextures();
-    const maskMat = new THREE.MeshPhysicalMaterial({
-      map: maskTextures.colorMap,
-      bumpMap: maskTextures.bumpMap,
-      bumpScale: 0.025,
-      emissive: '#ffffff',
-      emissiveMap: maskTextures.emissiveMap,
-      emissiveIntensity: 1.45,
-      metalness: 0.82,
-      roughness: 0.25,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.16,
+    const lances = [];
+    tierConfigs.forEach((tc, tier) => {
+      [-1, 1].forEach((side) => {
+        const lance = buildTangSanLance3D(
+          {
+            side,
+            tier,
+            attachPos: [side * tc.attachX, tc.attachY, tc.attachZ],
+            upperRotZ: -side * tc.upperRotZ,
+            upperRotY: side * tc.upperRotY,
+            upperRotX: tc.upperRotX,
+            kneeRotZ: -side * tc.kneeRotZ,
+            kneeRotY: side * tc.kneeRotY,
+            kneeRotX: tc.kneeRotX,
+            femurLen: tc.femurLen,
+            bladeLen: tc.bladeLen,
+            scale: tc.scale,
+          },
+          mats
+        );
+        masterGroup.add(lance.root);
+        lances.push(lance);
+      });
     });
 
-    const headGroup = new THREE.Group();
-    const headMesh = new THREE.Mesh(buildSculptedSpiderHead(), maskMat);
-    headGroup.add(headMesh);
-    headGroup.add(buildSpiderEye3D(-1, mats.darkMetal, mats.eyeLens));
-    headGroup.add(buildSpiderEye3D(1, mats.darkMetal, mats.eyeLens));
+    // =========================================================================
+    // 2. TANG SAN'S FLOATING SPIRIT SOUL RINGS (`魂环`) BEHIND HIS BACK!
+    // Subtle, razor-thin tilted luminous rings: Violet (1,000yr), Cyan/Black (10,000yr),
+    // Crimson (100,000yr), and Sea-God Gold (God-Tier) gently levitating behind Vuthy!
+    // =========================================================================
+    const ringsGroup = new THREE.Group();
+    ringsGroup.position.set(0, 0.35, -1.75);
 
-    // Sculpted Cyber-Titanium Armored Neck Base under the 3D Iron-Spider Head
-    const cyberNeck = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.22, 0.3, 0.34, 16),
-      mats.titaniumArmor
-    );
-    cyberNeck.position.set(0, -0.66, -0.06);
-    headGroup.add(cyberNeck);
+    const soulRingDefs = [
+      { r: 1.56, y: 0.72, color: '#fbbf24', opacity: 0.42, tiltX: 0.28, tiltY: 0.12, speed: 0.42 }, // God Gold
+      { r: 1.38, y: 0.28, color: '#f43f5e', opacity: 0.46, tiltX: -0.22, tiltY: -0.14, speed: -0.52 }, // 100k Crimson
+      { r: 1.24, y: -0.18, color: '#a855f7', opacity: 0.44, tiltX: 0.24, tiltY: 0.1, speed: 0.6 }, // Thousand Violet
+      { r: 1.12, y: -0.62, color: '#38bdf8', opacity: 0.38, tiltX: -0.18, tiltY: 0.16, speed: -0.46 }, // Sea-God Blue
+    ];
 
-    const neckGlowRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.25, 0.014, 8, 28),
-      mats.emissiveCyan
-    );
-    neckGlowRing.rotation.x = Math.PI * 0.5;
-    neckGlowRing.position.set(0, -0.58, -0.04);
-    headGroup.add(neckGlowRing);
-
-    // Refined Translucent Holographic Ring Encircling the 3D Spider-Man Head
-    const headRingMat = new THREE.MeshBasicMaterial({
-      color: '#38bdf8',
-      transparent: true,
-      opacity: 0.42,
+    const soulRings = soulRingDefs.map((def, idx) => {
+      const mat = new THREE.MeshBasicMaterial({
+        color: def.color,
+        transparent: true,
+        opacity: def.opacity,
+      });
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(def.r, 0.011, 8, 72), mat);
+      mesh.position.y = def.y;
+      mesh.rotation.set(def.tiltX, def.tiltY, 0);
+      ringsGroup.add(mesh);
+      return { mesh, baseY: def.y, speed: def.speed, phase: idx * 1.4 };
     });
-    const headRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.74, 0.008, 8, 48),
-      headRingMat
-    );
-    headRing.rotation.x = Math.PI * 0.36;
-    headGroup.add(headRing);
-
-    // Cleanly framed inside upper-right gallery with generous margin from card border
-    headGroup.position.set(1.02, 1.56, -0.35);
-    headGroup.scale.setScalar(0.72);
-    masterGroup.add(headGroup);
+    masterGroup.add(ringsGroup);
 
     // =========================================================================
-    // 3. REAL 3D ARTICULATED 8-LEGGED ELECTRONIC SPIDER DRONE (Upper-Left Aura!)
+    // 3. RISING SPIRIT POWER (`魂力`) AURA PARTICLES (Violet, Gold & Cyan Motes)
     // =========================================================================
-    const { drone, legPivots } = buildCyberSpiderDrone3D(mats);
-    drone.position.set(-1.02, 1.56, -0.3);
-    drone.scale.setScalar(0.86);
-    masterGroup.add(drone);
-
-    // =========================================================================
-    // 4. 3D ROTATING HOLOGRAPHIC ELECTRONIC SPIDER-WEB HALO BEHIND VUTHY'S CROWN
-    // =========================================================================
-    const haloGroup = new THREE.Group();
-    haloGroup.position.set(0, 0.92, -1.75);
-
-    const outerHaloMat = new THREE.MeshBasicMaterial({
-      color: '#38bdf8',
-      transparent: true,
-      opacity: 0.38,
-    });
-    const innerHaloMat = new THREE.MeshBasicMaterial({
-      color: '#fb7185',
-      transparent: true,
-      opacity: 0.36,
-    });
-    const outerHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(1.52, 0.009, 8, 64),
-      outerHaloMat
-    );
-    const innerHalo = new THREE.Mesh(
-      new THREE.TorusGeometry(1.18, 0.008, 8, 64),
-      innerHaloMat
-    );
-    haloGroup.add(outerHalo, innerHalo);
-
-    // Radial 3D Holographic Web Spokes behind Vuthy
-    const spokePositions = [];
-    for (let i = 0; i < 12; i += 1) {
-      const a = (i / 12) * Math.PI * 2;
-      spokePositions.push(Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0);
-      spokePositions.push(Math.cos(a) * 1.92, Math.sin(a) * 1.92, 0);
-    }
-    const spokeGeo = new THREE.BufferGeometry();
-    spokeGeo.setAttribute('position', new THREE.Float32BufferAttribute(spokePositions, 3));
-    const spokeLines = new THREE.LineSegments(
-      spokeGeo,
-      new THREE.LineBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.22 })
-    );
-    haloGroup.add(spokeLines);
-    masterGroup.add(haloGroup);
-
-    // =========================================================================
-    // 5. RISING 3D NANOTECH AURA PARTICLES (Crimson & Sapphire Glow Motes)
-    // =========================================================================
-    const pCount = 84;
+    const pCount = 96;
     const pPos = new Float32Array(pCount * 3);
     const pCol = new Float32Array(pCount * 3);
     const pVel = new Float32Array(pCount);
-    const cRed = new THREE.Color('#ff2e55');
-    const cCyan = new THREE.Color('#38bdf8');
+    const colViolet = new THREE.Color('#c084fc');
+    const colGold = new THREE.Color('#fde047');
+    const colCyan = new THREE.Color('#38bdf8');
+    const colCrimson = new THREE.Color('#fb7185');
+
     for (let i = 0; i < pCount; i += 1) {
       const side = i % 2 === 0 ? -1 : 1;
-      pPos[i * 3] = side * (0.45 + Math.random() * 1.9);
-      pPos[i * 3 + 1] = -2.2 + Math.random() * 4.6;
-      pPos[i * 3 + 2] = -1.6 + Math.random() * 2.2;
-      pVel[i] = 0.008 + Math.random() * 0.014;
-      const col = side < 0 ? cRed : cCyan;
+      pPos[i * 3] = side * (0.35 + Math.random() * 1.95);
+      pPos[i * 3 + 1] = -2.4 + Math.random() * 5.0;
+      pPos[i * 3 + 2] = -1.6 + Math.random() * 2.1;
+      pVel[i] = 0.01 + Math.random() * 0.016;
+      const pick = i % 4;
+      const col = pick === 0 ? colViolet : pick === 1 ? colCyan : pick === 2 ? colGold : colCrimson;
       pCol[i * 3] = col.r;
       pCol[i * 3 + 1] = col.g;
       pCol[i * 3 + 2] = col.b;
     }
+
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
     pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
     const pMat = new THREE.PointsMaterial({
-      size: 0.055,
+      size: 0.058,
       vertexColors: true,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.82,
       depthWrite: false,
     });
-    const auraPoints = new THREE.Points(pGeo, pMat);
-    masterGroup.add(auraPoints);
+    const spiritParticles = new THREE.Points(pGeo, pMat);
+    masterGroup.add(spiritParticles);
 
     // Resize sync
     const syncSize = () => {
@@ -692,8 +522,8 @@ export default function CyberSpider3DAura() {
     const ro = new ResizeObserver(syncSize);
     ro.observe(host);
 
-    // Interactive Pointer Tracking & Hover Overdrive
-    const pointer = { tx: 0, ty: 0, x: 0, y: 0, hovered: false };
+    // Interactive Pointer Tracking + Battle-Flare Overdrive on Hover!
+    const pointer = { tx: 0, ty: 0, x: 0, y: 0, hovered: false, flare: 0 };
     const cardEl = host.closest('.about-portrait-frame') || host;
     const aboutEl = host.closest('#about');
 
@@ -735,60 +565,60 @@ export default function CyberSpider3DAura() {
       lastFrameAt = now;
 
       const heartOverdrive = Boolean(aboutEl?.classList.contains('is-heart-overdrive'));
-      const boost = pointer.hovered || heartOverdrive ? 1.75 : 1.0;
-      elapsed += dt * (prefersReduced ? 0.15 : boost);
+      const activeBoost = pointer.hovered || heartOverdrive;
+      const speedMult = activeBoost ? 1.65 : 1.0;
+      elapsed += dt * (prefersReduced ? 0.15 : speedMult);
 
-      // Smooth damped pointer interpolation
       pointer.x += (pointer.tx - pointer.x) * 0.1;
       pointer.y += (pointer.ty - pointer.y) * 0.1;
+      const targetFlare = activeBoost ? 1 : 0;
+      pointer.flare += (targetFlare - pointer.flare) * 0.12;
 
-      // Sync luminous intensity with `#about`'s 72/96 BPM cardiac pulse
-      const beatPulse = Math.pow(Math.max(0, Math.sin(elapsed * 3.8)), 4);
-      mats.emissiveCrimson.emissiveIntensity = 1.9 + beatPulse * 1.3 + (boost > 1 ? 0.6 : 0);
-      mats.emissiveCyan.emissiveIntensity = 1.9 + beatPulse * 1.3 + (boost > 1 ? 0.6 : 0);
-      mats.eyeLens.emissiveIntensity = 2.4 + beatPulse * 1.1 + (pointer.hovered ? 0.9 : 0);
+      // Sync luminous spirit veins with rhythmic 72/96 BPM energy wave
+      const spiritPulse = Math.pow(Math.max(0, Math.sin(elapsed * 3.6)), 3);
+      mats.spiritViolet.emissiveIntensity = 2.0 + spiritPulse * 1.4 + pointer.flare * 0.9;
+      mats.spiritCyan.emissiveIntensity = 2.0 + spiritPulse * 1.3 + pointer.flare * 0.8;
+      mats.spiritGold.emissiveIntensity = 1.8 + spiritPulse * 1.1 + pointer.flare * 0.7;
 
-      // 1) 3D Electronic Spider-Man Head tracks cursor smoothly in 3D space!
-      headGroup.position.y = 1.56 + Math.sin(elapsed * 1.7) * 0.055;
-      headGroup.rotation.y = -0.32 + pointer.x * 0.42 + Math.sin(elapsed * 0.9) * 0.12;
-      headGroup.rotation.x = 0.06 - pointer.y * 0.24 + Math.cos(elapsed * 1.1) * 0.06;
-      headRing.rotation.z = elapsed * 0.85;
+      // 1) Sovereign 8-Spider-Lance Predatory Wave & Battle-Ready Flare Animation!
+      lances.forEach((l) => {
+        // Staggered organic cascade wave flowing from Top Crown Pair -> Bottom Guard Pair!
+        const phase = elapsed * 2.1 - l.tier * 0.62 + (l.side > 0 ? 0.32 : 0);
+        const wave = Math.sin(phase);
+        const subWave = Math.cos(phase * 1.35);
 
-      // 2) 3D Electronic Cyber-Spider Drone hovers & gently articulates its 8 metallic legs!
-      drone.position.y = 1.56 + Math.cos(elapsed * 1.9) * 0.06;
-      drone.rotation.y = 0.36 + pointer.x * 0.35 + Math.sin(elapsed * 1.1) * 0.18;
-      drone.rotation.x = 0.18 - pointer.y * 0.18;
-      legPivots.forEach((lp) => {
-        lp.legRoot.rotation.z = lp.baseZ + Math.sin(elapsed * 3.4 + lp.phase) * 0.09 * lp.side;
+        // On hover/overdrive, all 8 lances spread wider and coil sharper forward like battle mode!
+        const spreadDelta = pointer.flare * (0.14 - l.tier * 0.015);
+        const strikeDelta = pointer.flare * 0.16;
+
+        l.femurPivot.rotation.z = l.baseUpperZ - l.side * (wave * 0.075 + spreadDelta);
+        l.femurPivot.rotation.y = l.baseUpperY + pointer.x * 0.16 + l.side * subWave * 0.06;
+        l.kneePivot.rotation.z = l.baseKneeZ + l.side * (subWave * 0.11 - strikeDelta);
       });
 
-      // 3) 4 Massive 3D Iron-Spider Arms smoothly flex & breathe in real 3D kinematics!
-      arms.forEach((a, idx) => {
-        const wave = Math.sin(elapsed * (a.isUpper ? 1.55 : 1.3) + idx * 1.2);
-        const flare = pointer.hovered ? 0.11 : 0;
-        a.upperPivot.rotation.z = a.baseUpperZ - a.side * (wave * 0.07 + flare);
-        a.elbowPivot.rotation.z = a.baseElbowZ + a.side * (wave * 0.11 + flare * 0.8);
-        a.root.rotation.y = pointer.x * 0.14;
+      // Whole 8-lance back rig gently responds to cursor 3D perspective
+      masterGroup.rotation.y = pointer.x * 0.14;
+      masterGroup.rotation.x = -pointer.y * 0.08;
+
+      // 2) Floating Soul Rings (`魂环`) gentle vertical breath & counter-rotation
+      soulRings.forEach((sr) => {
+        sr.mesh.position.y = sr.baseY + Math.sin(elapsed * 1.45 + sr.phase) * 0.14;
+        sr.mesh.rotation.z = elapsed * sr.speed;
       });
 
-      // 4) Holographic Spider-Web Halo gentle counter-rotation
-      outerHalo.rotation.z = elapsed * 0.35;
-      innerHalo.rotation.z = -elapsed * 0.48;
-      haloGroup.rotation.y = pointer.x * 0.18;
-      haloGroup.rotation.x = -pointer.y * 0.12;
-
-      // 5) Rising Nanotech Aura Motes
+      // 3) Rising Spirit Power (`魂力`) Aura Particles
       const posAttr = pGeo.attributes.position;
       for (let i = 0; i < pCount; i += 1) {
-        let py = posAttr.getY(i) + pVel[i] * boost;
-        if (py > 2.6) py = -2.2;
+        let py = posAttr.getY(i) + pVel[i] * (1 + pointer.flare * 1.2);
+        if (py > 2.8) py = -2.4;
         posAttr.setY(i, py);
       }
       posAttr.needsUpdate = true;
 
-      // Subtle moving PBR rim lights
-      crimsonKey.intensity = 6.8 + beatPulse * 3.2;
-      cyanKey.intensity = 6.8 + beatPulse * 3.2;
+      // Dynamic gleaming specular highlights across the curved crystal-amethyst blades
+      violetKey.intensity = 8.2 + spiritPulse * 3.5;
+      cyanKey.intensity = 7.8 + spiritPulse * 3.0;
+      goldCrown.intensity = 5.8 + pointer.flare * 3.2;
 
       renderer.render(scene, camera);
     };
@@ -809,9 +639,6 @@ export default function CyberSpider3DAura() {
           else obj.material.dispose();
         }
       });
-      maskTextures.colorMap.dispose();
-      maskTextures.emissiveMap.dispose();
-      maskTextures.bumpMap.dispose();
       envTarget.dispose();
       pmrem.dispose();
       renderer.dispose();
