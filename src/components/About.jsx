@@ -7,6 +7,7 @@ import { translations } from '../data/translations';
 import { ItMajorLogo, RuppCrestLogo, TechLogo } from './BrandEmblems';
 import { AboutSectionVascularWeb, IdeVascularBackdrop } from './AboutVascularNetwork';
 import CyberOrganicHeart3D from './CyberOrganicHeart3D';
+import CyberSpiderAuraBackdrop from './CyberSpiderAuraBackdrop';
 import TiltCard from './TiltCard';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -174,12 +175,18 @@ export default function About({ lang, cinemaMotionEnabled = true }) {
           <div className="col-lg-5 about-stagger-item">
             <div className="blue-beam-frame about-portrait-card-wrap h-100">
               <TiltCard className="blue-beam-inner" maxTilt={5}>
-                <div className="about-portrait-frame h-100">
+                <div className="about-portrait-frame about-portrait-cyber-spider h-100">
+                  <CyberSpiderAuraBackdrop />
+
                   <img
-                    src={profile.aboutImageUrl}
-                    alt={`${profile.fullName} — Formal Studio Portrait`}
-                    className="about-portrait-img"
+                    src="/images/vuthy-cutout.png"
+                    alt={`${profile.fullName} — Formal Studio Portrait with Electronic Spider-Man Aura`}
+                    className="about-portrait-img about-portrait-cutout"
+                    draggable={false}
                   />
+
+                  <div className="about-portrait-vignette" aria-hidden="true" />
+
                   <div className="about-portrait-caption">
                     <div className="d-flex align-items-center gap-2 min-w-0">
                       <ItMajorLogo size={34} />
