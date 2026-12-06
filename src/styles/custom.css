@@ -6580,7 +6580,7 @@ html.aura-max-active .g5-aura-flame-ring {
   }
 }
 
-/* ---------- Bio-Steel Dual Vascular Network (#about) ---------- */
+/* ---------- Bio-Steel Gossamer Spider-Web Vascular Network (#about) ---------- */
 
 .about-vascular-container {
   position: relative;
@@ -6599,8 +6599,8 @@ html.aura-max-active .g5-aura-flame-ring {
   height: 100%;
   z-index: 1;
   pointer-events: none;
-  opacity: calc(0.68 + var(--heart-beat, 0) * 0.3);
-  transition: opacity 0.12s linear;
+  opacity: calc(0.74 + var(--heart-beat, 0) * 0.26);
+  transition: opacity 0.14s linear;
 }
 
 .about-vascular-web-svg {
@@ -6611,208 +6611,206 @@ html.aura-max-active .g5-aura-flame-ring {
   z-index: 3;
   pointer-events: none;
   overflow: visible;
-  opacity: calc(0.78 + var(--heart-beat, 0) * 0.22);
-  transition: opacity 0.12s linear;
+  opacity: calc(0.76 + var(--heart-beat, 0) * 0.24);
+  transition: opacity 0.14s linear;
 }
 
-.vasc-aura {
+/* Gossamer Concentric & Catenary Spider-Silk Threads (0.75px - 0.9px Hairlines!) */
+.vasc-silk {
   fill: none;
-  stroke-width: 13px;
+  stroke-width: 0.8px;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transition: stroke 0.25s ease, opacity 0.25s ease;
 }
 
-.vasc-bio-aura {
-  stroke: rgba(244, 63, 94, 0.14);
+.vasc-silk-bio {
+  stroke: url(#ideWebBioSilk);
 }
 
-.vasc-steel-aura {
-  stroke: rgba(56, 189, 248, 0.14);
+.vasc-silk-steel {
+  stroke: rgba(56, 189, 248, 0.34);
 }
 
-.vasc-wall {
+.vasc-silk-hybrid {
+  stroke: url(#ideWebHybrid);
+}
+
+.vasc-silk-ext-bio {
+  stroke: rgba(244, 63, 94, 0.36);
+}
+
+.vasc-silk-ext-steel {
+  stroke: rgba(56, 189, 248, 0.34);
+}
+
+/* Subtle Volumetric Whisper Halo behind Primary External Spokes (Zero Blur!) */
+.vasc-spoke-halo {
   fill: none;
-  stroke-width: 6.2px;
+  stroke-width: 5px;
+  stroke-linecap: round;
+}
+
+.vasc-halo-bio {
+  stroke: rgba(244, 63, 94, 0.09);
+}
+
+.vasc-halo-steel {
+  stroke: rgba(56, 189, 248, 0.09);
+}
+
+/* Radial Spider-Web Spokes */
+.vasc-spoke {
+  fill: none;
+  stroke-width: 0.95px;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transition: stroke 0.24s ease, stroke-width 0.24s ease;
 }
 
-.vasc-bio-wall {
-  stroke: rgba(159, 18, 57, 0.42);
+.vasc-spoke.is-primary {
+  stroke-width: 1.3px;
 }
 
-.vasc-ide-bio-wall {
-  stroke: url(#ideBioWallGrad);
+.vasc-ide-bio-spoke {
+  stroke: url(#ideWebBioSpoke);
 }
 
-.vasc-steel-wall {
-  stroke: rgba(14, 116, 144, 0.38);
+.vasc-steel-spoke {
+  stroke: rgba(56, 189, 248, 0.56);
 }
 
-.vasc-core {
-  fill: none;
-  stroke-width: 2.1px;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: stroke 0.22s ease, stroke-width 0.22s ease;
+.vasc-spoke-ext-bio {
+  stroke: rgba(244, 63, 94, 0.64);
 }
 
-.vasc-bio-core {
-  stroke: rgba(244, 63, 94, 0.82);
+.vasc-spoke-ext-steel {
+  stroke: rgba(56, 189, 248, 0.62);
 }
 
-.vasc-ide-bio-core {
-  stroke: url(#ideBioCoreGrad);
-}
-
-.vasc-steel-core {
-  stroke: rgba(56, 189, 248, 0.82);
-}
-
-.vasc-bio-thin {
-  stroke: rgba(244, 63, 94, 0.46);
-  stroke-width: 1.25px;
-}
-
-.vasc-steel-thin {
-  stroke: rgba(56, 189, 248, 0.44);
-  stroke-width: 1.25px;
-}
-
+/* Silky Liquid-Light Cardiac Pulses Travelling Outward along Primary Spokes */
 .vasc-pulse {
   fill: none;
-  stroke-width: 2.9px;
+  stroke-width: 2.05px;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 28 162;
+  stroke-dasharray: 22 168;
   stroke-dashoffset: 190;
-  animation: vascPulseFlow 1.85s linear infinite;
+  animation: vascPulseFlow 2.35s linear infinite;
 }
 
 .vasc-bio-pulse {
-  stroke: #ff6b8b;
+  stroke: #fda4af;
 }
 
 .vasc-ide-bio-pulse {
-  stroke: url(#ideBioPulseGrad);
+  stroke: url(#ideWebBioPulse);
 }
 
 .vasc-steel-pulse {
-  stroke: #bae6fd;
+  stroke: #e0f2fe;
 }
 
 .vasc-pulse.p-fast {
-  animation-duration: 1.45s;
+  animation-duration: 1.95s;
 }
 
 .vasc-pulse.p-mid {
-  animation-duration: 1.95s;
-  animation-delay: -0.6s;
+  animation-duration: 2.55s;
+  animation-delay: -0.75s;
 }
 
 .vasc-pulse.p-slow {
-  animation-duration: 2.55s;
-  animation-delay: -1.15s;
+  animation-duration: 3.25s;
+  animation-delay: -1.4s;
 }
 
+/* Subtle Breathing Cardiac Silk Rings around the 3D Heart */
 .vasc-heart-ring {
   fill: none;
-  stroke-width: 1.4px;
+  stroke-width: 1px;
   transform-origin: 626px 148px;
-  transform: scale(calc(0.94 + var(--heart-beat, 0) * 0.15));
-  opacity: calc(0.24 + var(--heart-beat, 0) * 0.54);
+  transform: scale(calc(0.96 + var(--heart-beat, 0) * 0.11));
+  opacity: calc(0.2 + var(--heart-beat, 0) * 0.45);
   transition: stroke 0.2s ease;
 }
 
 .vasc-heart-ring-bio {
-  stroke: rgba(244, 63, 94, 0.72);
+  stroke: rgba(251, 113, 133, 0.58);
 }
 
 .vasc-heart-ring-steel {
-  stroke: rgba(56, 189, 248, 0.65);
+  stroke: rgba(56, 189, 248, 0.5);
 }
 
-.vasc-socket-ring {
-  fill: rgba(5, 9, 20, 0.92);
-  stroke: rgba(148, 163, 184, 0.45);
-  stroke-width: 1.3px;
+/* Jewel-Like Dewdrop Micro-Nodes at Web Intersections (Clean & Refined!) */
+.vasc-dew {
+  transition: fill 0.22s ease, stroke 0.22s ease;
 }
 
-.vasc-node {
-  transition: stroke 0.2s ease, fill 0.2s ease;
+.vasc-dew-bio {
+  fill: #fecdd3;
+  stroke: rgba(244, 63, 94, 0.55);
+  stroke-width: 1.2px;
 }
 
-.vasc-node-bio {
-  fill: #fda4af;
-  stroke: rgba(244, 63, 94, 0.68);
-  stroke-width: 2.2px;
-}
-
-.vasc-node-steel {
-  fill: #bae6fd;
-  stroke: rgba(56, 189, 248, 0.64);
-  stroke-width: 2.2px;
+.vasc-dew-steel {
+  fill: #e0f2fe;
+  stroke: rgba(56, 189, 248, 0.52);
+  stroke-width: 1.2px;
 }
 
 .vasc-port-node {
-  stroke-width: calc(1.8px + var(--heart-beat, 0) * 2.8px);
+  stroke-width: calc(1px + var(--heart-beat, 0) * 1.8px);
 }
 
-/* Overdrive surge when hovering / dragging the 3D Bio-Steel Heart (108 BPM) */
+/* Smooth Overdrive Illumination when Hovering / Dragging the 3D Heart (96-108 BPM) */
 #about.is-heart-overdrive .vasc-pulse.p-fast {
-  animation-duration: 0.72s;
+  animation-duration: 0.95s;
 }
 
 #about.is-heart-overdrive .vasc-pulse.p-mid {
-  animation-duration: 0.96s;
+  animation-duration: 1.28s;
 }
 
 #about.is-heart-overdrive .vasc-pulse.p-slow {
-  animation-duration: 1.26s;
+  animation-duration: 1.65s;
 }
 
-#about.is-heart-overdrive .vasc-bio-aura {
-  stroke: rgba(255, 46, 85, 0.24);
+#about.is-heart-overdrive .vasc-silk-ext-bio {
+  stroke: rgba(251, 113, 133, 0.58);
 }
 
-#about.is-heart-overdrive .vasc-steel-aura {
-  stroke: rgba(56, 189, 248, 0.24);
+#about.is-heart-overdrive .vasc-silk-ext-steel,
+#about.is-heart-overdrive .vasc-silk-steel {
+  stroke: rgba(125, 211, 252, 0.56);
 }
 
-#about.is-heart-overdrive .vasc-bio-wall {
-  stroke: rgba(225, 29, 72, 0.56);
+#about.is-heart-overdrive .vasc-spoke-ext-bio {
+  stroke: #fb7185;
 }
 
-#about.is-heart-overdrive .vasc-steel-wall {
-  stroke: rgba(14, 165, 233, 0.54);
-}
-
-#about.is-heart-overdrive .vasc-bio-core {
-  stroke: #ff2e55;
-  stroke-width: 2.5px;
-}
-
-#about.is-heart-overdrive .vasc-steel-core {
-  stroke: #38bdf8;
-  stroke-width: 2.5px;
+#about.is-heart-overdrive .vasc-spoke-ext-steel,
+#about.is-heart-overdrive .vasc-steel-spoke {
+  stroke: #7dd3fc;
 }
 
 #about.is-heart-overdrive .vasc-bio-pulse {
   stroke: #fff1f2;
-  stroke-width: 3.4px;
+  stroke-width: 2.5px;
 }
 
 #about.is-heart-overdrive .vasc-steel-pulse {
-  stroke: #f0f9ff;
-  stroke-width: 3.4px;
+  stroke: #ffffff;
+  stroke-width: 2.5px;
 }
 
 #about.is-heart-overdrive .vasc-heart-ring-bio {
-  stroke: #ff2e55;
+  stroke: #fb7185;
 }
 
 #about.is-heart-overdrive .vasc-heart-ring-steel {
-  stroke: #38bdf8;
+  stroke: #7dd3fc;
 }
 
 @keyframes vascPulseFlow {
