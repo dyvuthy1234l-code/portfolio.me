@@ -6890,6 +6890,16 @@ html.aura-max-active .g5-aura-flame-ring {
   object-fit: cover;
   object-position: center 15%;
   pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+/* Once Three.js volumetric 3D relief portrait mounts, hide flat 2D fallback seamlessly */
+.about-portrait-popout-stage.is-portrait-3d-ready .about-portrait-exact-cutout {
+  opacity: 0;
+}
+
+.about-portrait-popout-stage.is-portrait-3d-ready .about-portrait-aura-vignette {
+  background: linear-gradient(180deg, transparent 0%, transparent 76%, rgba(4, 8, 18, 0.84) 98%);
 }
 
 .about-portrait-aura-vignette {
