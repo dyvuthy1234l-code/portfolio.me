@@ -110,8 +110,8 @@ export default function SectionChipCircuitWeb({
       };
 
       // Shared Helper: Bridge Header -> Right Action/Filter Pill along top ceiling (clean 45-deg elbow)
-      if (heading && filterBar && filterBar.left > heading.left + 440) {
-        const startX = Math.min(heading.right - 24, heading.left + 430);
+      if (heading && filterBar && filterBar.left > heading.left + 490) {
+        const startX = Math.min(heading.right - 6, heading.left + 472);
         const topY = Math.round(heading.cy);
         const railY = Math.round(filterBar.cy);
         const dy = Math.max(12, Math.abs(railY - topY));
@@ -584,21 +584,40 @@ export default function SectionChipCircuitWeb({
       {geom.traces.map((t) => (
         <g key={t.id}>
           <path className={`chip-trace-aura chip-aura-${t.kind}`} d={t.d} />
+          <path className={`chip-trace-sheath chip-sheath-${t.kind}`} d={t.d} />
           <path className={`chip-trace-base chip-base-${t.kind}`} d={t.d} />
           <path className={`chip-trace-pulse chip-pulse-${t.kind} ${t.speed}`} d={t.d} />
+          <path className={`chip-trace-counter chip-counter-${t.kind} ${t.speed}`} d={t.d} />
         </g>
       ))}
 
-      {geom.chips.map((c, idx) => (
-        <g key={idx} className={`chip-ic-pkg chip-ic-${c.kind}`} transform={`translate(${c.x}, ${c.y})`}>
-          <line className="chip-ic-leg" x1="-9" y1="-3" x2="9" y2="-3" />
-          <line className="chip-ic-leg" x1="-9" y1="3" x2="9" y2="3" />
-          <line className="chip-ic-leg" x1="-3" y1="-9" x2="-3" y2="9" />
-          <line className="chip-ic-leg" x1="3" y1="-9" x2="3" y2="9" />
-          <rect className="chip-ic-body" x="-6" y="-6" width="12" height="12" rx="2" />
-          <rect className="chip-ic-die" x="-2.4" y="-2.4" width="4.8" height="4.8" rx="0.8" />
-        </g>
-      ))}
+      {geom.chips.map((c, idx) => {
+        const PREFIX =
+          variant === 'skills'
+            ? 'STK'
+            : variant === 'projects'
+              ? 'HLO'
+              : variant === 'experience'
+                ? 'EXP'
+                : variant === 'education'
+                  ? 'EDU'
+                  : 'TX';
+        return (
+          <g key={idx} className={`chip-ic-pkg chip-ic-${c.kind}`} transform={`translate(${c.x}, ${c.y})`}>
+            <line className="chip-ic-leg" x1="-10.5" y1="-3.2" x2="10.5" y2="-3.2" />
+            <line className="chip-ic-leg" x1="-10.5" y1="3.2" x2="10.5" y2="3.2" />
+            <line className="chip-ic-leg" x1="-3.2" y1="-10.5" x2="-3.2" y2="10.5" />
+            <line className="chip-ic-leg" x1="3.2" y1="-10.5" x2="3.2" y2="10.5" />
+            <rect className="chip-ic-body" x="-7" y="-7" width="14" height="14" rx="2" />
+            <rect className="chip-ic-die" x="-2.8" y="-2.8" width="5.6" height="5.6" rx="0.9" />
+            {idx < 3 ? (
+              <text className="chip-ic-label" x="12" y="-7">
+                {`${PREFIX}_0${idx + 1}`}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
 
       {geom.vias.map((v, idx) => (
         <g key={idx}>

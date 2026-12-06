@@ -12,6 +12,7 @@ import OrbitalMotionDirector from './components/OrbitalMotionDirector';
 import Preloader from './components/Preloader';
 import ProjectModal from './components/ProjectModal';
 import Projects from './components/Projects';
+import QuantumChipOverdriveCanvas from './components/QuantumChipOverdriveCanvas';
 import Skills from './components/Skills';
 import TechMarquee from './components/TechMarquee';
 import ThreeSceneCanvas from './components/ThreeSceneCanvas';
@@ -115,6 +116,7 @@ export default function App() {
       {/* GPU-accelerated Three.js 3D Solar System WebGL Scene */}
       <ThreeSceneCanvas shapeMode={shapeMode} paused={anyModalOpen} />
       <AuraOverdriveEngine enabled={auraMaxEnabled} paused={anyModalOpen} />
+      <QuantumChipOverdriveCanvas paused={anyModalOpen} lang={lang} />
       <div className="ambient-tech-grid" aria-hidden="true" />
 
       <Preloader />

@@ -389,26 +389,35 @@ export default function HeroChipCircuitNetwork({ containerRef }) {
         </g>
       ))}
 
-      {/* Primary Glowing 45-Degree Silicon Bus Traces */}
+      {/* Primary Glowing 45-Degree Silicon Bus Traces (Dual Counter-Flowing Plasma Streams!) */}
       {geom.traces.map((t) => (
         <g key={t.id}>
           <path className={`chip-trace-aura chip-aura-${t.kind}`} d={t.d} />
+          <path className={`chip-trace-sheath chip-sheath-${t.kind}`} d={t.d} />
           <path className={`chip-trace-base chip-base-${t.kind}`} d={t.d} />
           <path className={`chip-trace-pulse chip-pulse-${t.kind} ${t.speed}`} d={t.d} />
+          <path className={`chip-trace-counter chip-counter-${t.kind} ${t.speed}`} d={t.d} />
         </g>
       ))}
 
-      {/* Miniature Surface-Mount IC Microchip Packages along Buses */}
-      {geom.chips.map((c, idx) => (
-        <g key={idx} className={`chip-ic-pkg chip-ic-${c.kind}`} transform={`translate(${c.x}, ${c.y})`}>
-          <line className="chip-ic-leg" x1="-9" y1="-3" x2="9" y2="-3" />
-          <line className="chip-ic-leg" x1="-9" y1="3" x2="9" y2="3" />
-          <line className="chip-ic-leg" x1="-3" y1="-9" x2="-3" y2="9" />
-          <line className="chip-ic-leg" x1="3" y1="-9" x2="3" y2="9" />
-          <rect className="chip-ic-body" x="-6" y="-6" width="12" height="12" rx="2" />
-          <rect className="chip-ic-die" x="-2.4" y="-2.4" width="4.8" height="4.8" rx="0.8" />
-        </g>
-      ))}
+      {/* Miniature Surface-Mount IC Microchip Packages + Etched Telemetry Tags */}
+      {geom.chips.map((c, idx) => {
+        const LABELS = ['SYS_CLK', 'CPU_IO', 'BUS_64B', 'PWR_BUS', 'NEURAL'];
+        const tag = LABELS[idx % LABELS.length];
+        return (
+          <g key={idx} className={`chip-ic-pkg chip-ic-${c.kind}`} transform={`translate(${c.x}, ${c.y})`}>
+            <line className="chip-ic-leg" x1="-11" y1="-3.5" x2="11" y2="-3.5" />
+            <line className="chip-ic-leg" x1="-11" y1="3.5" x2="11" y2="3.5" />
+            <line className="chip-ic-leg" x1="-3.5" y1="-11" x2="-3.5" y2="11" />
+            <line className="chip-ic-leg" x1="3.5" y1="-11" x2="3.5" y2="11" />
+            <rect className="chip-ic-body" x="-7.5" y="-7.5" width="15" height="15" rx="2.2" />
+            <rect className="chip-ic-die" x="-3" y="-3" width="6" height="6" rx="1" />
+            <text className="chip-ic-label" x="13" y="-8">
+              {tag}
+            </text>
+          </g>
+        );
+      })}
 
       {/* Solder Via Pads & Plug-In Contact Nodes */}
       {geom.vias.map((v, idx) => (

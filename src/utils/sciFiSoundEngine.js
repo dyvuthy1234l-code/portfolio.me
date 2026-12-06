@@ -480,6 +480,70 @@ class SciFiSoundEngine {
     osc.start(now);
     osc.stop(now + 0.045);
   }
+
+  /**
+   * High-voltage cybernetic capacitor discharge when clicking anywhere to fire
+   * an 8-way 45-degree Silicon PCB EMP shockwave.
+   */
+  playChipClickZap() {
+    if (!this.canPlay()) return;
+    const nowMs = performance.now();
+    if (nowMs - (this.lastZapAt || 0) < 90) return;
+    this.lastZapAt = nowMs;
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    // Fast high-voltage chirp
+    const chirp = ctx.createOscillator();
+    const chirpGain = ctx.createGain();
+    chirp.type = 'sawtooth';
+    chirp.frequency.setValueAtTime(2400, now);
+    chirp.frequency.exponentialRampToValueAtTime(280, now + 0.09);
+    chirpGain.gain.setValueAtTime(0.075, now);
+    chirpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+    chirp.connect(chirpGain);
+    chirpGain.connect(this.master);
+    chirp.start(now);
+    chirp.stop(now + 0.11);
+
+    // Tight electronic sub-pulse
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(140, now);
+    sub.frequency.exponentialRampToValueAtTime(42, now + 0.085);
+    subGain.gain.setValueAtTime(0.14, now);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+    sub.connect(subGain);
+    subGain.connect(this.master);
+    sub.start(now);
+    sub.stop(now + 0.1);
+  }
+
+  /**
+   * Crisp silicon micro-relay tick during cyberpunk hex heading decryption.
+   */
+  playCyberDecodeTick(step = 0) {
+    if (!this.canPlay()) return;
+    const nowMs = performance.now();
+    if (nowMs - (this.lastDecodeTickAt || 0) < 42) return;
+    this.lastDecodeTickAt = nowMs;
+
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1320 + (step % 6) * 190, now);
+    osc.frequency.exponentialRampToValueAtTime(780, now + 0.022);
+    gain.gain.setValueAtTime(0.032, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + 0.03);
+  }
 }
 
 export const sciFiSound = new SciFiSoundEngine();
