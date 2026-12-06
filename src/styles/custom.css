@@ -6831,24 +6831,48 @@ html.aura-max-active .g5-aura-flame-ring {
 
 .about-portrait-popout-frame {
   overflow: visible !important;
+  perspective: 1100px;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
 }
 
-.about-portrait-popout-inner,
+.about-portrait-popout-frame::before,
+.about-portrait-popout-frame::after {
+  display: none !important;
+}
+
+.about-portrait-popout-inner {
+  overflow: visible !important;
+  background: transparent !important;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .about-portrait-popout-stage {
   overflow: visible !important;
   background: transparent !important;
+  transform-style: preserve-3d;
 }
 
 .about-portrait-popout-inner > .saga-tilt-glare {
   border-radius: calc(var(--radius-xl) - 2px);
+  transform: translateZ(10px);
 }
 
 .about-portrait-studio-bg {
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: calc(var(--radius-xl) - 2px);
+  border-radius: var(--radius-xl);
+  border: 1.5px solid rgba(139, 92, 246, 0.42);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.72),
+    0 0 28px rgba(139, 92, 246, 0.2),
+    inset 0 0 0 1px rgba(56, 189, 248, 0.16);
   overflow: hidden;
+  transform: translateZ(0px);
   background:
     radial-gradient(circle at 50% 28%, rgba(126, 34, 206, 0.22), transparent 50%),
     radial-gradient(circle at 24% 46%, rgba(190, 18, 60, 0.14), transparent 46%),
@@ -6865,6 +6889,7 @@ html.aura-max-active .g5-aura-flame-ring {
   bottom: -25px;
   z-index: 2;
   pointer-events: none;
+  transform: translateZ(16px);
 }
 
 .cyber-spider-3d-stage canvas {
@@ -6873,13 +6898,46 @@ html.aura-max-active .g5-aura-flame-ring {
   height: 100% !important;
 }
 
+/* Real 3D Silhouette Drop-Shadow Plane (zero blur GPU cost!) shifting behind Vuthy to amplify floating 3D depth */
+.about-portrait-3d-shadow {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 54%, rgba(2, 4, 14, 0.72) 0%, rgba(12, 5, 28, 0.44) 64%, transparent 100%);
+  -webkit-mask-image: url('/images/vuthy-cutout.png');
+  mask-image: url('/images/vuthy-cutout.png');
+  -webkit-mask-size: cover;
+  mask-size: cover;
+  -webkit-mask-position: center 15%;
+  mask-position: center 15%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transform: translate3d(
+    calc(var(--px, 0) * -12px),
+    calc(10px + var(--py, 0) * -8px),
+    24px
+  ) scale(1.02);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* TRUE 3D ELEVATED FLOATING FOREGROUND SUBJECT: 100% Exact Original Face & HD Suit floating +52px forward in 3D space! */
 .about-portrait-fg-clip {
   position: absolute;
   inset: 0;
   z-index: 3;
-  border-radius: calc(var(--radius-xl) - 2px);
-  overflow: hidden;
+  clip-path: inset(-12% 0% 0% 0% round 0 0 calc(var(--radius-xl) - 2px) calc(var(--radius-xl) - 2px));
   pointer-events: none;
+}
+
+.about-portrait-3d-subject {
+  transform: translate3d(
+    calc(var(--px, 0) * 9px),
+    calc(var(--py, 0) * 6px),
+    52px
+  );
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .about-portrait-exact-cutout {
@@ -6890,16 +6948,49 @@ html.aura-max-active .g5-aura-flame-ring {
   object-fit: cover;
   object-position: center 15%;
   pointer-events: none;
-  transition: opacity 0.35s ease;
+  animation: vuthy3DFloatBreath 5.2s ease-in-out infinite;
 }
 
-/* Once Three.js volumetric 3D relief portrait mounts, hide flat 2D fallback seamlessly */
-.about-portrait-popout-stage.is-portrait-3d-ready .about-portrait-exact-cutout {
-  opacity: 0;
+@keyframes vuthy3DFloatBreath {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) scale(1.012);
+  }
 }
 
-.about-portrait-popout-stage.is-portrait-3d-ready .about-portrait-aura-vignette {
-  background: linear-gradient(180deg, transparent 0%, transparent 76%, rgba(4, 8, 18, 0.84) 98%);
+/* Masked 3D Violet (Left) & Cyan (Right) Edge Rim Sheen strictly on outer suit shoulders & silhouette (0% over face center!) */
+.about-portrait-3d-rim-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.72;
+  background:
+    radial-gradient(ellipse 36% 78% at 10% 56%, rgba(168, 85, 247, 0.42) 0%, rgba(168, 85, 247, 0.12) 48%, transparent 72%),
+    radial-gradient(ellipse 36% 78% at 90% 56%, rgba(56, 189, 248, 0.38) 0%, rgba(56, 189, 248, 0.1) 48%, transparent 72%),
+    radial-gradient(circle 220px at var(--gx, 50%) var(--gy, 75%), rgba(192, 132, 252, 0.18) 0%, transparent 70%);
+  -webkit-mask-image: url('/images/vuthy-cutout.png');
+  mask-image: url('/images/vuthy-cutout.png');
+  -webkit-mask-size: cover;
+  mask-size: cover;
+  -webkit-mask-position: center 15%;
+  mask-position: center 15%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: vuthy3DFloatBreath 5.2s ease-in-out infinite;
+  transition: opacity 0.28s ease;
+}
+
+.about-portrait-popout-inner:hover .about-portrait-3d-rim-sheen {
+  opacity: 0.96;
+}
+
+.about-portrait-popout-stage .about-portrait-caption {
+  transform: translateZ(72px);
 }
 
 .about-portrait-aura-vignette {
@@ -6908,8 +6999,14 @@ html.aura-max-active .g5-aura-flame-ring {
   z-index: 4;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(4, 8, 18, 0.06) 0%, transparent 22%, transparent 72%, rgba(4, 8, 18, 0.96) 96%),
-    radial-gradient(ellipse at 50% 44%, transparent 58%, rgba(4, 8, 18, 0.5) 100%);
+    linear-gradient(180deg, rgba(4, 8, 18, 0.04) 0%, transparent 20%, transparent 74%, rgba(4, 8, 18, 0.94) 97%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-portrait-exact-cutout,
+  .about-portrait-3d-rim-sheen {
+    animation: none;
+  }
 }
 
 @media (max-width: 991.98px) {

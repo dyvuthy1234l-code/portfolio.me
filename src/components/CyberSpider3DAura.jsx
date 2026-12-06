@@ -3,324 +3,6 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 /**
- * Generates a high-precision anatomical 3D Depth + Precomputed Normal DataTexture
- * directly from `/images/vuthy-cutout.png`:
- *   R = smooth sculpted 3D relief height [0..1] (convex head dome, nose bridge, recessed neck, broad suit bust + smooth alpha edge beveling)
- *   G = smooth Sobel normal X [0..1]
- *   B = smooth Sobel normal Y [0..1]
- *   A = 255
- */
-function buildPortraitDepthAndNormalTexture(image) {
-  const W = 192;
-  const H = 240;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.clearRect(0, 0, W, H);
-  ctx.drawImage(image, 0, 0, W, H);
-
-  const imgData = ctx.getImageData(0, 0, W, H).data;
-  const N = W * H;
-
-  const mask = new Float32Array(N);
-  const luma = new Float32Array(N);
-  for (let i = 0; i < N; i += 1) {
-    const r = imgData[i * 4] / 255;
-    const g = imgData[i * 4 + 1] / 255;
-    const b = imgData[i * 4 + 2] / 255;
-    const a = imgData[i * 4 + 3] / 255;
-    mask[i] = a > 0.14 ? 1 : 0;
-    luma[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-  }
-
-  // Fast 2-pass Chamfer Euclidean Distance Transform from transparent silhouette edge
-  // so edges curve smoothly BACK into 3D space (true rounded bust volume, never cardboard!)
-  const dist = new Float32Array(N);
-  const INF = 1e5;
-  for (let i = 0; i < N; i += 1) dist[i] = mask[i] > 0.5 ? INF : 0;
-
-  for (let y = 0; y < H; y += 1) {
-    for (let x = 0; x < W; x += 1) {
-      const idx = y * W + x;
-      let d = dist[idx];
-      if (d === 0) continue;
-      if (x > 0) d = Math.min(d, dist[idx - 1] + 1.0);
-      if (y > 0) d = Math.min(d, dist[idx - W] + 1.0);
-      if (x > 0 && y > 0) d = Math.min(d, dist[idx - W - 1] + 1.414);
-      if (x < W - 1 && y > 0) d = Math.min(d, dist[idx - W + 1] + 1.414);
-      dist[idx] = d;
-    }
-  }
-  for (let y = H - 1; y >= 0; y -= 1) {
-    for (let x = W - 1; x >= 0; x -= 1) {
-      const idx = y * W + x;
-      let d = dist[idx];
-      if (d === 0) continue;
-      if (x < W - 1) d = Math.min(d, dist[idx + 1] + 1.0);
-      if (y < H - 1) d = Math.min(d, dist[idx + W] + 1.0);
-      if (x < W - 1 && y < H - 1) d = Math.min(d, dist[idx + W + 1] + 1.414);
-      if (x > 0 && y < H - 1) d = Math.min(d, dist[idx + W - 1] + 1.414);
-      dist[idx] = d;
-    }
-  }
-
-  // Combine smooth silhouette edge curvature + anatomical portrait bust depth + subtle cloth/facial micro-relief
-  const rawHeight = new Float32Array(N);
-  const gauss = (dx, dy, rx, ry) => Math.exp(-((dx * dx) / (2 * rx * rx) + (dy * dy) / (2 * ry * ry)));
-
-  for (let y = 0; y < H; y += 1) {
-    const ny = y / (H - 1); // 0 = top of portrait, 1 = bottom
-    for (let x = 0; x < W; x += 1) {
-      const nx = x / (W - 1);
-      const idx = y * W + x;
-      if (mask[idx] < 0.5) {
-        rawHeight[idx] = 0;
-        continue;
-      }
-
-      // Smooth rounded 3D silhouette edge falloff (reaches full interior depth ~24px inside cutout edge)
-      const edgeBevel = Math.pow(Math.min(1, dist[idx] / 24), 0.56);
-
-      // 1) 3D Head Ellipsoid Dome (centered on Vuthy's real head in 740x920 cutout)
-      const headDome = 0.62 * gauss(nx - 0.5, ny - 0.305, 0.175, 0.175);
-      // 2) Subtle central Face / Nose / Forehead prominence (gives crisp 3D turn without distortion)
-      const noseBridge = 0.16 * gauss(nx - 0.5, ny - 0.325, 0.055, 0.075);
-      // 3) Slightly recessed Neck Cylinder (creates true chin-over-neck 3D depth separation!)
-      const neckCyl = 0.28 * gauss(nx - 0.5, ny - 0.495, 0.095, 0.075);
-      // 4) Broad Convex Executive Suit Chest, Collar & Silk Tie Volume
-      const chestBust = 0.56 * gauss(nx - 0.5, ny - 0.8, 0.36, 0.29);
-      const tieRidge = 0.12 * gauss(nx - 0.5, ny - 0.72, 0.07, 0.22);
-
-      const anatomical = Math.min(1.0, Math.max(headDome + noseBridge, neckCyl, chestBust + tieRidge));
-      const hVal = edgeBevel * (0.26 + 0.66 * anatomical + 0.08 * luma[idx]);
-      rawHeight[idx] = Math.min(1, Math.max(0, hVal));
-    }
-  }
-
-  // 2-Pass Separable Smooth Box Blur (radius = 3) for glass-smooth 3D geometry & normals
-  const tmp = new Float32Array(N);
-  const smooth = new Float32Array(N);
-  const blurPass = (src, dst) => {
-    const r = 3;
-    for (let y = 0; y < H; y += 1) {
-      for (let x = 0; x < W; x += 1) {
-        let acc = 0;
-        let cnt = 0;
-        for (let k = -r; k <= r; k += 1) {
-          const sx = Math.min(W - 1, Math.max(0, x + k));
-          acc += src[y * W + sx];
-          cnt += 1;
-        }
-        tmp[y * W + x] = acc / cnt;
-      }
-    }
-    for (let y = 0; y < H; y += 1) {
-      for (let x = 0; x < W; x += 1) {
-        let acc = 0;
-        let cnt = 0;
-        for (let k = -r; k <= r; k += 1) {
-          const sy = Math.min(H - 1, Math.max(0, y + k));
-          acc += tmp[sy * W + x];
-          cnt += 1;
-        }
-        dst[y * W + x] = acc / cnt;
-      }
-    }
-  };
-  blurPass(rawHeight, smooth);
-  blurPass(smooth, rawHeight);
-  // Keep final smoothed height in `rawHeight`
-
-  // Pack RGBA DataTexture (WebGL flipY = true matches standard image UV orientation)
-  const packed = new Uint8Array(N * 4);
-  const normalStrength = 4.6;
-  for (let y = 0; y < H; y += 1) {
-    for (let x = 0; x < W; x += 1) {
-      const xm = Math.max(0, x - 1);
-      const xp = Math.min(W - 1, x + 1);
-      const ym = Math.max(0, y - 1);
-      const yp = Math.min(H - 1, y + 1);
-      const idx = y * W + x;
-
-      const h = rawHeight[idx];
-      // Sobel height gradient -> surface normal (note Y flips between canvas top-down and WebGL bottom-up)
-      const dhdx = (rawHeight[y * W + xp] - rawHeight[y * W + xm]) * normalStrength;
-      const dhdy = (rawHeight[yp * W + x] - rawHeight[ym * W + x]) * normalStrength;
-      let nx = -dhdx;
-      let ny = dhdy;
-      const nz = 1.0;
-      const invLen = 1.0 / Math.hypot(nx, ny, nz);
-      nx *= invLen;
-      ny *= invLen;
-
-      packed[idx * 4] = Math.round(h * 255);
-      packed[idx * 4 + 1] = Math.round((nx * 0.5 + 0.5) * 255);
-      packed[idx * 4 + 2] = Math.round((ny * 0.5 + 0.5) * 255);
-      packed[idx * 4 + 3] = 255;
-    }
-  }
-
-  const tex = new THREE.DataTexture(packed, W, H, THREE.RGBAFormat);
-  tex.flipY = true;
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/**
- * Custom GLSL Volumetric 3D Relief Portrait ShaderMaterial:
- *   - Displaces a dense 96x128 3D mesh along +Z via anatomical depth map + subtle 3D breathing
- *   - Renders crisp photorealistic `/images/vuthy-cutout.png` with TRUE 3D Fresnel Rim Lighting
- *     (Venom-Amethyst Violet on left + Blue-Silver Emperor Cyan on right + dynamic cursor specular sheen!)
- *   - Cleanly masks bottom card rounded corners & applies smooth studio bottom vignette for caption legibility
- */
-function createPortrait3DMaterial(colorTex, depthTex) {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: true,
-    depthTest: true,
-    side: THREE.FrontSide,
-    uniforms: {
-      uColorMap: { value: colorTex },
-      uDepthMap: { value: depthTex },
-      uUvScale: { value: new THREE.Vector2(1, 1) },
-      uUvOffset: { value: new THREE.Vector2(0, 0) },
-      uReliefDepth: { value: 0.52 },
-      uTime: { value: 0 },
-      uPulse: { value: 0 },
-      uFlare: { value: 0 },
-      uPointer: { value: new THREE.Vector2(0, 0) },
-      uCardAspect: { value: 0.75 },
-    },
-    vertexShader: /* glsl */ `
-      uniform sampler2D uDepthMap;
-      uniform vec2 uUvScale;
-      uniform vec2 uUvOffset;
-      uniform float uReliefDepth;
-      uniform float uTime;
-      uniform float uFlare;
-
-      varying vec2 vCardUv;
-      varying vec2 vImgUv;
-      varying vec3 vWorldNormal;
-      varying vec3 vViewPos;
-      varying float vHeight;
-
-      void main() {
-        vCardUv = uv;
-        vImgUv = uv * uUvScale + uUvOffset;
-
-        vec4 depthSample = texture2D(uDepthMap, clamp(vImgUv, 0.002, 0.998));
-        float h = depthSample.r;
-        vHeight = h;
-
-        // Subtle living 3D chest breath synchronized with heart pulse
-        float torsoMask = smoothstep(0.62, 0.12, uv.y);
-        float breath = sin(uTime * 1.85) * 0.022 * torsoMask * (1.0 + uFlare * 0.45);
-
-        vec3 displaced = position;
-        displaced.z += h * uReliefDepth + breath * h;
-
-        // Construct tilted 3D vertex normal from baked smooth Sobel gradient
-        vec2 nXY = depthSample.gb * 2.0 - 1.0;
-        float nZ = sqrt(max(0.08, 1.0 - dot(nXY, nXY)));
-        vec3 localN = normalize(vec3(nXY * 0.95, nZ));
-        vWorldNormal = normalize(normalMatrix * localN);
-
-        vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
-        vViewPos = -mvPosition.xyz;
-        gl_Position = projectionMatrix * mvPosition;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D uColorMap;
-      uniform sampler2D uDepthMap;
-      uniform float uPulse;
-      uniform float uFlare;
-      uniform vec2 uPointer;
-      uniform float uCardAspect;
-
-      varying vec2 vCardUv;
-      varying vec2 vImgUv;
-      varying vec3 vWorldNormal;
-      varying vec3 vViewPos;
-      varying float vHeight;
-
-      // Signed distance to rounded card bottom/side bounds so bottom suit edge stays cleanly inside rounded card
-      float roundedCardMask(vec2 uv, float aspect) {
-        vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-        vec2 halfBox = vec2(aspect * 0.5, 0.5);
-        float r = 0.048;
-        vec2 q = abs(p) - (halfBox - r);
-        float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-        // Soft clip strictly on left/right/bottom card bounds; allow top head space free
-        return 1.0 - smoothstep(-0.004, 0.003, d);
-      }
-
-      void main() {
-        if (vImgUv.x < 0.001 || vImgUv.x > 0.999 || vImgUv.y < 0.001 || vImgUv.y > 0.999) discard;
-
-        vec4 tex = texture2D(uColorMap, vImgUv);
-        float cardClip = roundedCardMask(vCardUv, uCardAspect);
-        // Clean razor alpha threshold eliminates any faint grey cutout fringe around hair & shoulders
-        float cleanAlpha = smoothstep(0.18, 0.72, tex.a) * cardClip;
-        if (cleanAlpha < 0.02) discard;
-
-        // Decode sRGB texture -> exact Linear Light space with subtle studio micro-contrast for rich jet-black hair & navy suit
-        vec3 baseLinear = pow(max(tex.rgb, vec3(0.0)), vec3(2.32));
-
-        // Sample per-pixel smooth 3D normal for crisp volumetric 3D form lighting
-        vec4 dSamp = texture2D(uDepthMap, clamp(vImgUv, 0.002, 0.998));
-        vec2 pixNxy = dSamp.gb * 2.0 - 1.0;
-        float pixNz = sqrt(max(0.08, 1.0 - dot(pixNxy, pixNxy)));
-        vec3 N = normalize(mix(vWorldNormal, normalize(vec3(pixNxy, pixNz)), 0.58));
-        vec3 V = normalize(vViewPos);
-
-        // True 3D directional studio key-light modeling across cheekbones, nose bridge, tie & dark suit!
-        vec3 keyDir = normalize(vec3(uPointer.x * 0.78 + 0.14, uPointer.y * 0.45 + 0.34, 1.0));
-        float ndotl = max(dot(N, keyDir), 0.0);
-        float formShade = 0.8 + 0.28 * ndotl;
-
-        // Crisp 3D specular sheen strictly on dark executive suit lapels & silk tie (keeps jet-black hair deep & crisp!)
-        vec3 H = normalize(keyDir + V);
-        float spec = pow(max(dot(N, H), 0.0), 46.0);
-        float luma = dot(baseLinear, vec3(0.2126, 0.7152, 0.0722));
-        float suitArea = smoothstep(0.62, 0.36, vCardUv.y);
-        float suitGlossMask = smoothstep(0.32, 0.03, luma) * suitArea;
-        vec3 specGlow = vec3(0.55, 0.58, 1.0) * spec * (0.02 + 0.14 * suitGlossMask) * (0.85 + uFlare * 0.55);
-
-        // Razor-tight TRUE 3D FRESNEL RIM LIGHTING strictly along outer 3D contours (never washes out hair crown!)
-        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
-        float leftWeight = smoothstep(0.14, -0.52, N.x) * smoothstep(0.56, 0.2, vCardUv.x);
-        float rightWeight = smoothstep(-0.14, 0.52, N.x) * smoothstep(0.44, 0.8, vCardUv.x);
-        float crownRim = pow(1.0 - max(dot(N, V), 0.0), 4.8) * smoothstep(0.66, 0.92, vCardUv.y) * smoothstep(0.2, 0.68, N.y);
-
-        float auraPower = 0.62 + uPulse * 0.42 + uFlare * 0.55;
-        vec3 violetRim = vec3(0.62, 0.16, 1.0) * (fresnel * leftWeight * 1.1 + crownRim * 0.48) * auraPower;
-        vec3 cyanRim = vec3(0.08, 0.62, 1.0) * (fresnel * rightWeight * 1.05 + crownRim * 0.36) * auraPower;
-
-        // Subtle 3D volumetric depth AO around curved perimeter
-        float edgeAO = 0.86 + 0.14 * smoothstep(0.0, 0.3, vHeight);
-
-        vec3 litLinear = baseLinear * formShade * edgeAO + specGlow + violetRim + cyanRim;
-
-        // Smooth studio dark bottom fade so the DY VUTHY executive badge sits seamlessly over the lower suit
-        float bottomFade = smoothstep(0.04, 0.28, vCardUv.y);
-        litLinear = mix(vec3(0.001, 0.003, 0.012), litLinear, 0.1 + 0.9 * bottomFade);
-
-        // Encode back from Linear -> crisp sRGB output!
-        vec3 srgbOut = pow(max(litLinear, vec3(0.0)), vec3(1.0 / 2.2));
-        gl_FragColor = vec4(srgbOut, cleanAlpha);
-      }
-    `,
-  });
-}
-
-/**
  * Builds an organic, continuous 8-sided demon-spider chitin leg segment (`buildOrganicChitinGeo`)
  * with subtle anatomical exoskeleton ribbing, sharp dorsal keel, and baked obsidian-to-violet
  * vertex shading so it reads like sculpted Soul Land 3D CG chitin.
@@ -659,20 +341,12 @@ function buildAuthenticSpiderLance(cfg, mats) {
 }
 
 /**
- * CyberSpider3DAura — Unified 3D WebGL Scene combining:
- *   1. DY VUTHY's Real 3D Volumetric Sculpted Portrait (`/images/vuthy-cutout.png` displaced
- *      on a dense 96x128 3D relief mesh with anatomical depth map, smooth Sobel normals,
- *      live violet/cyan Fresnel rim lighting, 3D breathing & true 3D perspective rotation!)
- *   2. Authentic Soul Land 3D PBR Tang San Eight Spider Lances (`八蛛矛`) mounted behind his
- *      back and bursting dramatically OUTSIDE the top, left & right edges of the portrait card!
+ * CyberSpider3DAura — Authentic 3D PBR Tang San Eight Spider Lances (`八蛛矛` / Soul Land)
+ * Mounted directly behind DY VUTHY's crisp 3D elevated floating portrait (`translateZ(54px)`),
+ * rotating in synchronized 3D parallax and bursting past the top, left & right card borders!
  */
-export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.png', onPortraitReady }) {
+export default function CyberSpider3DAura() {
   const hostRef = useRef(null);
-  const onReadyRef = useRef(onPortraitReady);
-
-  useEffect(() => {
-    onReadyRef.current = onPortraitReady;
-  }, [onPortraitReady]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -695,7 +369,7 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
 
     renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.16;
+    renderer.toneMappingExposure = 1.18;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.appendChild(renderer.domElement);
 
@@ -709,7 +383,6 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
     const camera = new THREE.PerspectiveCamera(42, 0.92, 0.1, 40);
     camera.position.set(0, 0.14, 6.2);
 
-    // High-Contrast Soul Land Rim Lighting for the 8 Spider Lances
     const ambient = new THREE.AmbientLight('#140626', 0.68);
     scene.add(ambient);
 
@@ -803,37 +476,32 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
       }),
     };
 
-    // Unified 3D Rig: Both DY VUTHY's 3D Volumetric Portrait AND the 8 Tang San Spider Lances
-    // rotate in true unified 3D perspective with dramatic Z-depth separation!
     const masterGroup = new THREE.Group();
     masterGroup.position.y = -0.32;
     scene.add(masterGroup);
 
-    // =========================================================================
-    // 1. ALL EIGHT AUTHENTIC TANG SAN SPIDER LANCES (`八蛛矛` — Anchored tightly behind Vuthy's spine!)
-    // =========================================================================
     const lanceDefs = [
       {
-        baseVec: [0.08, 0.02, -0.42],
-        kneeVec: [1.08, 2.3, -0.26],
-        tipVec: [1.66, 1.38, 0.22],
+        baseVec: [0.14, 0.18, -0.64],
+        kneeVec: [1.08, 2.3, -0.32],
+        tipVec: [1.66, 1.38, 0.2],
         thickness: 1.04,
       },
       {
-        baseVec: [0.1, -0.14, -0.4],
-        kneeVec: [1.28, 1.44, -0.22],
-        tipVec: [1.68, 0.42, 0.24],
+        baseVec: [0.18, -0.02, -0.6],
+        kneeVec: [1.28, 1.44, -0.28],
+        tipVec: [1.68, 0.42, 0.23],
         thickness: 1.0,
       },
       {
-        baseVec: [0.12, -0.34, -0.38],
-        kneeVec: [1.3, 0.48, -0.2],
-        tipVec: [1.67, -0.58, 0.25],
+        baseVec: [0.22, -0.24, -0.56],
+        kneeVec: [1.3, 0.48, -0.24],
+        tipVec: [1.67, -0.58, 0.24],
         thickness: 0.96,
       },
       {
-        baseVec: [0.14, -0.56, -0.36],
-        kneeVec: [1.24, -0.46, -0.18],
+        baseVec: [0.24, -0.52, -0.52],
+        kneeVec: [1.24, -0.46, -0.22],
         tipVec: [1.62, -1.6, 0.2],
         thickness: 0.91,
       },
@@ -848,97 +516,6 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
       });
     });
 
-    // =========================================================================
-    // 2. DY VUTHY'S TRUE 3D VOLUMETRIC SCULPTED PORTRAIT MESH (In Front of Spider Spine!)
-    // =========================================================================
-    const PORTRAIT_Z = 0.14; // Clean +0.54 world units forward of dorsal spine: rich 3D parallax without detached sockets!
-    const portraitGeo = new THREE.PlaneGeometry(1, 1, 96, 128);
-    let portraitMat = null;
-    let portraitMesh = null;
-    let portraitColorTex = null;
-    let portraitDepthTex = null;
-    let imgAspect = 740 / 920;
-    let isDisposed = false;
-
-    const cardEl = host.closest('.about-portrait-frame') || host;
-    const aboutEl = host.closest('#about');
-
-    const updatePortraitTransform = () => {
-      if (!portraitMesh || !portraitMat) return;
-      const stageW = Math.max(120, host.clientWidth);
-      const stageH = Math.max(160, host.clientHeight);
-      const cardW = Math.max(100, cardEl.clientWidth || stageW);
-      const cardH = Math.max(120, cardEl.clientHeight || stageH);
-
-      const hostRect = host.getBoundingClientRect();
-      const cardRect = cardEl.getBoundingClientRect();
-      const offsetTop = cardRect.top - hostRect.top;
-      const offsetLeft = cardRect.left - hostRect.left;
-
-      // Exact perspective projection of the Portrait Card at Z = PORTRAIT_Z
-      const dz = camera.position.z - PORTRAIT_Z;
-      const stageWorldH = 2 * dz * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
-      const stageWorldW = stageWorldH * (stageW / stageH);
-
-      const cardWorldW = stageWorldW * (cardW / stageW);
-      const cardWorldH = stageWorldH * (cardH / stageH);
-
-      const cardCenterXNorm = (offsetLeft + cardW * 0.5) / stageW - 0.5;
-      const cardCenterYNorm = 0.5 - (offsetTop + cardH * 0.5) / stageH;
-
-      // Ground lower suit slightly deeper into the card bottom so 3D tilt never reveals a gap above the badge
-      portraitMesh.scale.set(cardWorldW * 1.02, cardWorldH * 1.05, 1);
-      portraitMesh.position.set(
-        cardCenterXNorm * stageWorldW,
-        camera.position.y + cardCenterYNorm * stageWorldH - masterGroup.position.y - cardWorldH * 0.02,
-        PORTRAIT_Z
-      );
-
-      // Replicate CSS `object-fit: cover; object-position: center 15%` identically in UV space!
-      const cardAspect = cardW / cardH;
-      if (imgAspect > cardAspect) {
-        const scaleU = cardAspect / imgAspect;
-        portraitMat.uniforms.uUvScale.value.set(scaleU, 1);
-        portraitMat.uniforms.uUvOffset.value.set((1 - scaleU) * 0.5, 0);
-      } else {
-        const scaleV = imgAspect / cardAspect;
-        portraitMat.uniforms.uUvScale.value.set(1, scaleV);
-        portraitMat.uniforms.uUvOffset.value.set(0, (1 - scaleV) * 0.85);
-      }
-      portraitMat.uniforms.uCardAspect.value = cardAspect;
-    };
-
-    // Load `/images/vuthy-cutout.png`, generate anatomical 3D depth + normal map, and mount 3D bust!
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      if (isDisposed) return;
-      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-        imgAspect = img.naturalWidth / img.naturalHeight;
-      }
-
-      portraitColorTex = new THREE.Texture(img);
-      // Keep raw sRGB in texture so our custom GLSL fragment shader performs exact single-pass sRGB <-> Linear math!
-      portraitColorTex.colorSpace = THREE.NoColorSpace;
-      portraitColorTex.minFilter = THREE.LinearMipmapLinearFilter;
-      portraitColorTex.magFilter = THREE.LinearFilter;
-      portraitColorTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-      portraitColorTex.needsUpdate = true;
-
-      portraitDepthTex = buildPortraitDepthAndNormalTexture(img);
-      portraitMat = createPortrait3DMaterial(portraitColorTex, portraitDepthTex);
-      portraitMesh = new THREE.Mesh(portraitGeo, portraitMat);
-      portraitMesh.renderOrder = 2;
-      masterGroup.add(portraitMesh);
-
-      updatePortraitTransform();
-      onReadyRef.current?.(true);
-    };
-    img.src = portraitSrc;
-
-    // =========================================================================
-    // 3. SUBTLE DARK-CINEMATIC SPIRIT PRESSURE HALO
-    // =========================================================================
     const haloGroup = new THREE.Group();
     haloGroup.position.set(0, 0.24, -1.65);
 
@@ -960,9 +537,6 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
     });
     masterGroup.add(haloGroup);
 
-    // =========================================================================
-    // 4. FINE ASCENDING VENOM-VIOLET & BLUE-SILVER SPIRIT EMBERS (`魂力`)
-    // =========================================================================
     const pCount = 72;
     const pPos = new Float32Array(pCount * 3);
     const pCol = new Float32Array(pCount * 3);
@@ -1003,13 +577,14 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
-      updatePortraitTransform();
     };
     syncSize();
     const ro = new ResizeObserver(syncSize);
     ro.observe(host);
 
     const pointer = { tx: 0, ty: 0, x: 0, y: 0, hovered: false, flare: 0 };
+    const cardEl = host.closest('.about-portrait-frame') || host;
+    const aboutEl = host.closest('#about');
 
     const onMove = (e) => {
       const r = cardEl.getBoundingClientRect();
@@ -1047,7 +622,7 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
     const animate = (now) => {
       rafId = window.requestAnimationFrame(animate);
       if (!isVisible || document.hidden) return;
-      if (now - lastFrameAt < 33) return; // Strict 30fps cap for cool laptop temps
+      if (now - lastFrameAt < 33) return;
       const dt = Math.min(0.06, lastFrameAt ? (now - lastFrameAt) / 1000 : 0.033);
       lastFrameAt = now;
 
@@ -1068,7 +643,6 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
       mats.bladeAuraViolet.opacity = 0.21 + spiritPulse * 0.14 + pointer.flare * 0.12;
       mats.bladeAuraSilverViolet.opacity = 0.19 + spiritPulse * 0.12 + pointer.flare * 0.1;
 
-      // 1) Organic Predatory Arachnid Sway & Combat Thrust Animation around Real 3D Joints!
       lances.forEach((l) => {
         const phase = elapsed * 2.0 - l.tier * 0.65 + (l.side > 0 ? 0.4 : 0);
         const wave = Math.sin(phase);
@@ -1076,7 +650,7 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
 
         deltaEuler.set(
           subWave * 0.028 + pointer.flare * 0.04,
-          l.side * (wave * 0.045) + pointer.x * 0.09,
+          l.side * (wave * 0.045) + pointer.x * 0.11,
           -l.side * (wave * 0.038 + pointer.flare * 0.03)
         );
         deltaQuatFemur.setFromEuler(deltaEuler);
@@ -1091,25 +665,9 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
         l.kneePivot.quaternion.copy(l.baseKneeQuat).multiply(deltaQuatKnee);
       });
 
-      // 2) Unified True 3D Cinematic Orbit + Interactive Look-At Rotation!
-      // Smooth autonomous micro-sway makes the 3D relief & parallax separation immediately visible!
-      const idleScale = prefersReduced ? 0 : 1 - pointer.flare * 0.65;
-      const idleYaw = Math.sin(elapsed * 0.85) * 0.088 * idleScale;
-      const idlePitch = Math.cos(elapsed * 0.62) * 0.038 * idleScale;
-
-      masterGroup.rotation.y = idleYaw + pointer.x * 0.21;
-      masterGroup.rotation.x = idlePitch - pointer.y * 0.11;
-
-      // Sync 3D Volumetric Portrait Shader uniforms (breathing, dynamic Fresnel rim aura, cursor specular!)
-      if (portraitMat) {
-        portraitMat.uniforms.uTime.value = elapsed;
-        portraitMat.uniforms.uPulse.value = spiritPulse;
-        portraitMat.uniforms.uFlare.value = pointer.flare;
-        portraitMat.uniforms.uPointer.value.set(
-          pointer.x + Math.sin(elapsed * 0.85) * 0.28 * idleScale,
-          pointer.y + Math.cos(elapsed * 0.62) * 0.16 * idleScale
-        );
-      }
+      // Synchronized 3D parallax counter-rotation with the elevated floating portrait
+      masterGroup.rotation.y = pointer.x * 0.16;
+      masterGroup.rotation.x = -pointer.y * 0.09;
 
       haloRings.forEach((hr) => {
         hr.mesh.rotation.z = elapsed * hr.speed;
@@ -1129,17 +687,11 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
     rafId = window.requestAnimationFrame(animate);
 
     return () => {
-      isDisposed = true;
       window.cancelAnimationFrame(rafId);
       io.disconnect();
       ro.disconnect();
       cardEl.removeEventListener('pointermove', onMove);
       cardEl.removeEventListener('pointerleave', onLeave);
-
-      portraitGeo.dispose();
-      portraitColorTex?.dispose();
-      portraitDepthTex?.dispose();
-      portraitMat?.dispose();
 
       scene.traverse((obj) => {
         if (obj.geometry) obj.geometry.dispose();
@@ -1155,7 +707,7 @@ export default function CyberSpider3DAura({ portraitSrc = '/images/vuthy-cutout.
         host.removeChild(renderer.domElement);
       }
     };
-  }, [portraitSrc]);
+  }, []);
 
   return <div ref={hostRef} className="cyber-spider-3d-stage" aria-hidden="true" />;
 }

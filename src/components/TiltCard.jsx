@@ -30,6 +30,8 @@ export default function TiltCard({
 
       el.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
       el.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+      el.style.setProperty('--px', `${((px - 0.5) * 2).toFixed(3)}`);
+      el.style.setProperty('--py', `${((py - 0.5) * 2).toFixed(3)}`);
       el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
       el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
       el.dataset.tilting = 'true';
@@ -42,6 +44,8 @@ export default function TiltCard({
     if (!el) return;
     el.style.setProperty('--rx', '0deg');
     el.style.setProperty('--ry', '0deg');
+    el.style.setProperty('--px', '0');
+    el.style.setProperty('--py', '0');
     el.dataset.tilting = 'false';
   }, []);
 

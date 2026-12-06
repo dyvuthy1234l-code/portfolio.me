@@ -102,7 +102,6 @@ const PILLAR_LOGOS = [
 
 export default function About({ lang, cinemaMotionEnabled = true }) {
   const [activeTab, setActiveTab] = useState('profile.js');
-  const [portrait3DReady, setPortrait3DReady] = useState(false);
   const sectionRef = useRef(null);
   const containerRef = useRef(null);
   const t = translations[lang] || translations.en;
@@ -175,24 +174,19 @@ export default function About({ lang, cinemaMotionEnabled = true }) {
           {/* Formal 3:4 Executive Portrait Card with 3D Pop-Out Tang San Eight Spider Lances */}
           <div className="col-lg-5 about-stagger-item about-portrait-col">
             <div className="blue-beam-frame about-portrait-card-wrap about-portrait-popout-frame h-100">
-              <TiltCard className="blue-beam-inner about-portrait-popout-inner" maxTilt={3}>
-                <div
-                  className={`about-portrait-frame about-portrait-3d-aura about-portrait-popout-stage h-100${
-                    portrait3DReady ? ' is-portrait-3d-ready' : ''
-                  }`}
-                >
+              <TiltCard className="blue-beam-inner about-portrait-popout-inner" maxTilt={7}>
+                <div className="about-portrait-frame about-portrait-3d-aura about-portrait-popout-stage h-100">
                   <div className="about-portrait-studio-bg" aria-hidden="true" />
-                  <CyberSpider3DAura
-                    portraitSrc="/images/vuthy-cutout.png"
-                    onPortraitReady={setPortrait3DReady}
-                  />
-                  <div className="about-portrait-fg-clip">
+                  <CyberSpider3DAura />
+                  <div className="about-portrait-3d-shadow" aria-hidden="true" />
+                  <div className="about-portrait-fg-clip about-portrait-3d-subject">
                     <img
                       src="/images/vuthy-cutout.png"
                       alt={`${profile.fullName} — 3D Formal Studio Portrait`}
                       className="about-portrait-img about-portrait-exact-cutout"
                       draggable={false}
                     />
+                    <div className="about-portrait-3d-rim-sheen" aria-hidden="true" />
                     <div className="about-portrait-aura-vignette" aria-hidden="true" />
                   </div>
                   <div className="about-portrait-caption">
