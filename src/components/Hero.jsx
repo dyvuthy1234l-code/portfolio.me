@@ -11,6 +11,7 @@ import { contactInfo, profile } from '../data/portfolioData';
 import { translations } from '../data/translations';
 import { smoothScrollTo } from '../utils/smoothScroll';
 import { EtecEmblemLogo, ItMajorLogo, RuppCrestLogo } from './BrandEmblems';
+import HeroChipCircuitNetwork from './HeroChipCircuitNetwork';
 import KineticText from './KineticText';
 import MagneticButton from './MagneticButton';
 
@@ -30,7 +31,14 @@ export default function Hero({
   cinemaMotionEnabled = true,
 }) {
   const heroRef = useRef(null);
+  const containerRef = useRef(null);
   const t = translations[lang] || translations.en;
+
+  const setChipOverclock = (active) => {
+    if (heroRef.current) {
+      heroRef.current.classList.toggle('is-chip-overclock', active);
+    }
+  };
 
   useEffect(() => {
     const prefersReduced =
@@ -65,11 +73,13 @@ export default function Hero({
       className="hero-stage"
       aria-label="Hero Introduction"
     >
-      <div className="container">
-        <div className="row align-items-center g-4 g-lg-5">
+      <div ref={containerRef} className="container hero-chip-container position-relative">
+        <HeroChipCircuitNetwork containerRef={containerRef} />
+
+        <div className="row align-items-center g-4 g-lg-5 hero-chip-layer">
           <div className="col-lg-7">
             <div className="hero-copy-scrim">
-              <div className="hero-status-pill hero-anim-in">
+              <div className="hero-status-pill hero-chip-node hero-anim-in">
                 <span className="hud-live-dot" aria-hidden="true" />
                 <span>{t.hero.badge}</span>
               </div>
@@ -83,6 +93,7 @@ export default function Hero({
                   immediate
                   baseDelay={140}
                   stepDelay={34}
+                  tokenClassName="chip-letter-glow"
                 />
               </h1>
 
@@ -95,14 +106,18 @@ export default function Hero({
                     immediate
                     baseDelay={360}
                     stepDelay={65}
-                    tokenClassName="text-gradient-blue"
+                    tokenClassName="text-gradient-blue chip-word-glow"
                   />
                 </span>
               </h2>
 
               <p className="hero-intro-text hero-anim-in">{t.hero.intro}</p>
 
-              <div className="hero-cta-row hero-anim-in">
+              <div
+                className="hero-cta-row hero-anim-in"
+                onMouseEnter={() => setChipOverclock(true)}
+                onMouseLeave={() => setChipOverclock(false)}
+              >
                 <MagneticButton
                   as="a"
                   href="#projects"
@@ -174,13 +189,58 @@ export default function Hero({
             </div>
           </div>
 
-          {/* Right column: Clean Original Portrait + 3D Planet Switcher */}
+          {/* Right column: Clean Original Portrait + Silicon CPU Ring + 3D Planet Switcher */}
           <div className="col-lg-5 hero-webgl-stage-col hero-figure-stage-col hero-anim-in">
-            <div className="hero-figure-showcase">
+            <div
+              className="hero-figure-showcase"
+              onMouseEnter={() => setChipOverclock(true)}
+              onMouseLeave={() => setChipOverclock(false)}
+            >
               <div className="hero-portrait-stage">
                 {/* Soft Radial Aura & Subtle Orbital Ring */}
                 <div className="hero-figure-aura-core" aria-hidden="true" />
                 <div className="hero-figure-aura-ring" aria-hidden="true" />
+
+                {/* Rotating Segmented Silicon CPU Die Ring */}
+                <svg
+                  className="hero-cpu-ring-svg"
+                  viewBox="0 0 360 360"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <g className="hero-cpu-ring-outer">
+                    <circle
+                      cx="180"
+                      cy="180"
+                      r="168"
+                      stroke="rgba(56, 189, 248, 0.36)"
+                      strokeWidth="1.5"
+                      strokeDasharray="24 14 6 14"
+                    />
+                    <circle
+                      cx="180"
+                      cy="180"
+                      r="174"
+                      stroke="rgba(139, 92, 246, 0.28)"
+                      strokeWidth="1"
+                      strokeDasharray="4 18"
+                    />
+                  </g>
+                  <g className="hero-cpu-ring-inner">
+                    <circle
+                      cx="180"
+                      cy="180"
+                      r="158"
+                      stroke="rgba(125, 211, 252, 0.44)"
+                      strokeWidth="1.35"
+                      strokeDasharray="36 28 10 24"
+                    />
+                    <circle cx="180" cy="22" r="3" fill="#7dd3fc" />
+                    <circle cx="338" cy="180" r="3" fill="#c4b5fd" />
+                    <circle cx="180" cy="338" r="3" fill="#7dd3fc" />
+                    <circle cx="22" cy="180" r="3" fill="#c4b5fd" />
+                  </g>
+                </svg>
 
                 <div className="hero-original-frame">
                   <img
@@ -192,13 +252,13 @@ export default function Hero({
                 </div>
 
                 {/* Clean Floating Name Tag (No Hover Spotlight) */}
-                <div className="hero-figure-float-tag">
+                <div className="hero-figure-float-tag hero-chip-node">
                   <span className="hero-figure-tag-name">{profile.fullName}</span>
                 </div>
               </div>
 
               {/* Compact 3D Planet Switcher Strip Below Figure */}
-              <div className="hero-planet-control-strip">
+              <div className="hero-planet-control-strip hero-chip-node">
                 <div className="d-flex align-items-center gap-2 min-w-0">
                   <span className="hud-live-dot flex-shrink-0" aria-hidden="true" />
                   <span className="x-small font-mono-code text-cyan text-truncate">
