@@ -20,6 +20,7 @@ import { translations } from '../data/translations';
 import { DomainBadgeIcon, TechLogo } from './BrandEmblems';
 import MagneticButton from './MagneticButton';
 import ScaledLiveFrame from './ScaledLiveFrame';
+import SectionChipCircuitWeb from './SectionChipCircuitWeb';
 
 export default function Projects({
   lang,
@@ -37,6 +38,7 @@ export default function Projects({
   const [isInView, setIsInView] = useState(false);
 
   const sectionRef = useRef(null);
+  const containerRef = useRef(null);
   const monitorRef = useRef(null);
   const monitorMoveRafRef = useRef(0);
   const intelRef = useRef(null);
@@ -321,7 +323,13 @@ export default function Projects({
         '--active-proj-glow': accentGlow,
       }}
     >
-      <div className="container position-relative">
+      <div ref={containerRef} className="container section-chip-container position-relative">
+        <SectionChipCircuitWeb
+          containerRef={containerRef}
+          variant="projects"
+          watchKey={`${activeCategory}-${safeIndex}`}
+        />
+
         {/* Domain Expansion Dual-Ring Energy Reactor + Giant Cyber Watermark Index */}
         <div className="projects-aura-reactor" aria-hidden="true">
           <div className="projects-aura-ring-outer" />
@@ -333,7 +341,7 @@ export default function Projects({
         </div>
 
         {/* Section Header + Single-Row Domain Filters */}
-        <div className="row align-items-end justify-content-between g-3 mb-4 projects-reveal-item position-relative">
+        <div className="row align-items-end justify-content-between g-3 mb-4 projects-reveal-item position-relative section-chip-layer">
           <div className="col-lg-6">
             <div className="section-eyebrow">{t.eyebrow}</div>
             <h2 id="projects-heading" className="section-heading">
@@ -371,7 +379,7 @@ export default function Projects({
             ===================================================================== */}
         {activeProject && (
           <div
-            className="holo-command-grid projects-reveal-item"
+            className="holo-command-grid projects-reveal-item section-chip-layer"
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             onTouchStart={handleTouchStart}

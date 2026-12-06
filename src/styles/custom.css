@@ -7263,13 +7263,228 @@ html.aura-max-active .g5-aura-flame-ring {
 }
 
 @media (max-width: 991.98px) {
-  .hero-chip-circuit-svg {
+  .hero-chip-circuit-svg,
+  .section-chip-circuit-svg {
     display: none;
   }
 
   .hero-cpu-ring-svg {
     width: 312px;
     height: 312px;
+  }
+}
+
+/* ---------- Site-Wide Silicon Microchip Matrix (All Sections, Text & Cards) ---------- */
+
+.section-chip-container {
+  position: relative;
+  isolation: isolate;
+}
+
+.section-chip-layer {
+  position: relative;
+  z-index: 2;
+}
+
+.section-chip-circuit-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0.9;
+  transition: opacity 0.25s ease;
+}
+
+/* Pause offscreen section PCB SVG animations for zero-freeze GPU performance */
+.section-chip-circuit-svg.is-pcb-paused .chip-trace-pulse,
+.section-chip-circuit-svg.is-pcb-paused .chip-trace-spark,
+.section-chip-circuit-svg.is-pcb-paused .chip-ic-die {
+  animation-play-state: paused;
+}
+
+/* Boost voltage & pulse speed when hovering interactive panels inside any section */
+.section-chip-container:has(.glass-panel:hover, .blue-beam-frame:hover, .holo-mission-card:hover, .filter-pill-bar:hover) .section-chip-circuit-svg.is-pcb-active .chip-trace-pulse.c-fast {
+  animation-duration: 0.85s;
+}
+
+.section-chip-container:has(.glass-panel:hover, .blue-beam-frame:hover, .holo-mission-card:hover, .filter-pill-bar:hover) .section-chip-circuit-svg.is-pcb-active .chip-trace-pulse.c-mid {
+  animation-duration: 1.2s;
+}
+
+.section-chip-container:has(.glass-panel:hover, .blue-beam-frame:hover, .holo-mission-card:hover, .filter-pill-bar:hover) .section-chip-circuit-svg.is-pcb-active .chip-base-cyan {
+  stroke: #38bdf8;
+  stroke-width: 2px;
+}
+
+.section-chip-container:has(.glass-panel:hover, .blue-beam-frame:hover, .holo-mission-card:hover, .filter-pill-bar:hover) .section-chip-circuit-svg.is-pcb-active .chip-base-violet {
+  stroke: #a78bfa;
+  stroke-width: 2px;
+}
+
+/* Global Silicon Typography Electric Shimmer across EVERY Section Heading */
+.section-heading {
+  position: relative;
+  text-shadow: 0 10px 28px rgba(2, 6, 23, 0.55);
+}
+
+.section-heading .text-gradient-blue {
+  background-image: linear-gradient(
+    105deg,
+    #38bdf8 0%,
+    #7dd3fc 26%,
+    #f0f9ff 44%,
+    #a78bfa 62%,
+    #38bdf8 82%,
+    #7dd3fc 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: chipHeadingShimmer 4.6s linear infinite;
+}
+
+.section-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
+  animation: chipDieBlink 1.8s ease-in-out infinite;
+}
+
+/* Global Silicon Top-Edge Circuit Scan on Cards & Interactive Modules (Zero Blur, Zero Pseudo Clash) */
+.skill-bento-card,
+.skill-group-card,
+.about-fact-card,
+.about-pillar-card,
+.contact-info-row,
+.timeline-node .glass-panel,
+.holo-mission-card,
+.holo-intel-panel {
+  background-color: rgba(7, 13, 28, 0.86);
+  border-color: rgba(56, 189, 248, 0.24);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 34%,
+    rgba(56, 189, 248, 0.72) 47%,
+    rgba(224, 242, 254, 0.95) 50%,
+    rgba(167, 139, 250, 0.68) 53%,
+    transparent 66%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 260% 1.5px;
+  background-position: 100% 0;
+  animation: chipCardEdgeScan 5.2s linear infinite;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.contact-info-row {
+  background-color: rgba(11, 18, 36, 0.82);
+}
+
+.skill-bento-card:nth-child(2n),
+.skill-group-card:nth-child(2n),
+.about-fact-card:nth-child(2n),
+.about-pillar-card:nth-child(2n),
+.holo-mission-card:nth-child(2n),
+.contact-info-row:nth-child(2n) {
+  animation-delay: -2.4s;
+}
+
+.skill-bento-card:hover,
+.skill-group-card:hover,
+.about-fact-card:hover,
+.about-pillar-card:hover,
+.contact-info-row:hover,
+.timeline-node .glass-panel:hover,
+.holo-mission-card:hover,
+.holo-intel-panel:hover {
+  border-color: rgba(56, 189, 248, 0.56);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.16), 0 16px 36px rgba(2, 6, 23, 0.55);
+}
+
+/* Navbar, Tech Marquee & Footer Silicon Data Rails */
+.linear-nav-capsule {
+  background-color: rgba(7, 12, 26, 0.88);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 35%,
+    rgba(56, 189, 248, 0.75) 48%,
+    rgba(224, 242, 254, 0.95) 50%,
+    rgba(167, 139, 250, 0.7) 52%,
+    transparent 65%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 240% 1.5px;
+  background-position: 100% 0;
+  animation: chipCardEdgeScan 4.8s linear infinite;
+}
+
+.tech-marquee-wrap,
+.linear-footer {
+  background-color: rgba(4, 7, 17, 0.88);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 36%,
+    rgba(56, 189, 248, 0.7) 48%,
+    rgba(224, 242, 254, 0.95) 50%,
+    rgba(167, 139, 250, 0.7) 52%,
+    transparent 64%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 260% 1.5px;
+  background-position: 100% 0;
+  animation: chipCardEdgeScan 5.6s linear infinite;
+}
+
+.filter-pill-bar {
+  border-color: rgba(56, 189, 248, 0.3);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.1);
+}
+
+.skill-pill {
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.skill-pill:hover {
+  border-color: rgba(56, 189, 248, 0.58);
+  color: #e0f2fe;
+}
+
+/* Keep Projects mission dock layered cleanly above section PCB svg */
+.holo-deck-dock {
+  position: relative;
+  z-index: 2;
+}
+
+@keyframes chipHeadingShimmer {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 240% 50%;
+  }
+}
+
+@keyframes chipCardEdgeScan {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -130% 0;
   }
 }
 
@@ -7303,7 +7518,20 @@ html.aura-max-active .g5-aura-flame-ring {
   .hero-chip-node::after,
   .hero-cta-row .btn-outline-subtle::after,
   .hero-cpu-ring-outer,
-  .hero-cpu-ring-inner {
+  .hero-cpu-ring-inner,
+  .section-heading .text-gradient-blue,
+  .section-eyebrow::before,
+  .skill-bento-card,
+  .skill-group-card,
+  .about-fact-card,
+  .about-pillar-card,
+  .contact-info-row,
+  .timeline-node .glass-panel,
+  .holo-mission-card,
+  .holo-intel-panel,
+  .linear-nav-capsule,
+  .tech-marquee-wrap,
+  .linear-footer {
     animation: none !important;
   }
 
@@ -7333,6 +7561,7 @@ html.aura-max-active .g5-aura-flame-ring {
   .about-vascular-web-svg,
   .hero-chip-circuit-svg,
   .hero-cpu-ring-svg,
+  .section-chip-circuit-svg,
   .linear-footer,
   .modal-header-custom,
   .modal-footer-custom {

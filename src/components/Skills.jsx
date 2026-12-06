@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { skillCards, skillGroups } from '../data/portfolioData';
 import { translations } from '../data/translations';
 import { TechLogo } from './BrandEmblems';
+import SectionChipCircuitWeb from './SectionChipCircuitWeb';
 import TiltCard from './TiltCard';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -13,6 +14,7 @@ const SKILL_FILTERS = ['All', 'Frontend', 'Backend', 'Database', 'Game Dev', 'To
 export default function Skills({ lang, cinemaMotionEnabled = true }) {
   const [activeFilter, setActiveFilter] = useState('All');
   const sectionRef = useRef(null);
+  const containerRef = useRef(null);
   const t = (translations[lang] || translations.en).skills;
 
   const visibleCards =
@@ -54,8 +56,10 @@ export default function Skills({ lang, cinemaMotionEnabled = true }) {
       className="section-shell"
       aria-labelledby="skills-heading"
     >
-      <div className="container">
-        <div className="row align-items-end justify-content-between g-4 mb-5 skills-reveal-item">
+      <div ref={containerRef} className="container section-chip-container position-relative">
+        <SectionChipCircuitWeb containerRef={containerRef} variant="skills" watchKey={activeFilter} />
+
+        <div className="row align-items-end justify-content-between g-4 mb-5 skills-reveal-item section-chip-layer">
           <div className="col-lg-6">
             <div className="section-eyebrow">{t.eyebrow}</div>
             <h2 id="skills-heading" className="section-heading">
@@ -87,7 +91,7 @@ export default function Skills({ lang, cinemaMotionEnabled = true }) {
         </div>
 
         {/* Highlighted Core Stack Cards with Official Brand Logos */}
-        <div className="row g-3 mb-5">
+        <div className="row g-3 mb-5 section-chip-layer">
           {visibleCards.map((card) => (
             <div key={card.id} className="col-sm-6 col-lg-3 skills-reveal-item">
               <TiltCard className="glass-panel skill-bento-card" maxTilt={6}>
@@ -105,7 +109,7 @@ export default function Skills({ lang, cinemaMotionEnabled = true }) {
         </div>
 
         {/* Complete Categorized Stack Directory with Mini Brand Logos */}
-        <div className="row g-4">
+        <div className="row g-4 section-chip-layer">
           {skillGroups.map((group) => (
             <div key={group.id} className="col-md-6 col-lg-4 skills-reveal-item">
               <div className="glass-panel skill-group-card">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   FiCheck,
   FiCopy,
@@ -13,6 +13,7 @@ import {
 import { contactInfo, profile } from '../data/portfolioData';
 import { translations } from '../data/translations';
 import MagneticButton from './MagneticButton';
+import SectionChipCircuitWeb from './SectionChipCircuitWeb';
 
 const INITIAL_FORM = {
   name: '',
@@ -23,6 +24,7 @@ const INITIAL_FORM = {
 };
 
 export default function Contact({ lang }) {
+  const containerRef = useRef(null);
   const [formData, setFormData] = useState(INITIAL_FORM);
   const [status, setStatus] = useState({ type: 'idle', text: '', mailtoLink: '' });
   const [copiedKey, setCopiedKey] = useState('');
@@ -180,8 +182,10 @@ export default function Contact({ lang }) {
       className="section-shell"
       aria-labelledby="contact-heading"
     >
-      <div className="container">
-        <div className="mb-5">
+      <div ref={containerRef} className="container section-chip-container position-relative">
+        <SectionChipCircuitWeb containerRef={containerRef} variant="contact" />
+
+        <div className="mb-5 section-chip-layer">
           <div className="section-eyebrow">{t.eyebrow}</div>
           <h2 id="contact-heading" className="section-heading">
             {t.titleMain}
@@ -190,7 +194,7 @@ export default function Contact({ lang }) {
           <p className="section-subtitle mb-0">{t.subtitle}</p>
         </div>
 
-        <div className="blue-beam-frame">
+        <div className="blue-beam-frame section-chip-layer">
           <div className="blue-beam-inner contact-console-grid">
             <div className="row g-4 g-lg-5 align-items-start">
               {/* Left Column: Verified Identity & Direct Channels */}

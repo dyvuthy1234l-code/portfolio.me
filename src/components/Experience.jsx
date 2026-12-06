@@ -17,6 +17,7 @@ import {
   TechLogo,
 } from './BrandEmblems';
 import MagneticButton from './MagneticButton';
+import SectionChipCircuitWeb from './SectionChipCircuitWeb';
 import TiltCard from './TiltCard';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -24,6 +25,8 @@ gsap.registerPlugin(ScrollTrigger);
 export default function Experience({ lang, onOpenCv, cinemaMotionEnabled = true }) {
   const expRef = useRef(null);
   const eduRef = useRef(null);
+  const expContainerRef = useRef(null);
+  const eduContainerRef = useRef(null);
   const tExp = (translations[lang] || translations.en).experience;
   const tEdu = (translations[lang] || translations.en).education;
 
@@ -83,8 +86,10 @@ export default function Experience({ lang, onOpenCv, cinemaMotionEnabled = true 
         className="section-shell pb-5"
         aria-labelledby="experience-heading"
       >
-        <div className="container">
-          <div className="row align-items-end justify-content-between g-4 mb-5 exp-reveal-item">
+        <div ref={expContainerRef} className="container section-chip-container position-relative">
+          <SectionChipCircuitWeb containerRef={expContainerRef} variant="experience" />
+
+          <div className="row align-items-end justify-content-between g-4 mb-5 exp-reveal-item section-chip-layer">
             <div className="col-lg-7">
               <div className="section-eyebrow">{tExp.eyebrow}</div>
               <h2 id="experience-heading" className="section-heading">
@@ -105,7 +110,7 @@ export default function Experience({ lang, onOpenCv, cinemaMotionEnabled = true 
             </div>
           </div>
 
-          <div className="row g-4 align-items-stretch">
+          <div className="row g-4 align-items-stretch section-chip-layer">
             <div className="col-lg-7 exp-reveal-item">
               <div className="timeline-rail h-100">
                 {experiences.map((exp) => (
@@ -209,8 +214,10 @@ export default function Experience({ lang, onOpenCv, cinemaMotionEnabled = true 
         className="section-shell pt-5"
         aria-labelledby="education-heading"
       >
-        <div className="container">
-          <div className="mb-5 edu-reveal-item">
+        <div ref={eduContainerRef} className="container section-chip-container position-relative">
+          <SectionChipCircuitWeb containerRef={eduContainerRef} variant="education" />
+
+          <div className="mb-5 edu-reveal-item section-chip-layer">
             <div className="section-eyebrow">{tEdu.eyebrow}</div>
             <h2 id="education-heading" className="section-heading">
               {tEdu.titleMain}
@@ -219,7 +226,7 @@ export default function Experience({ lang, onOpenCv, cinemaMotionEnabled = true 
             <p className="section-subtitle mb-0">{tEdu.subtitle}</p>
           </div>
 
-          <div className="timeline-rail edu-reveal-item">
+          <div className="timeline-rail edu-reveal-item section-chip-layer">
             {education.map((edu) => (
               <div key={edu.id} className="timeline-node">
                 <div className="blue-beam-frame">
