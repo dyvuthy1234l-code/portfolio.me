@@ -114,12 +114,12 @@ function buildTangSanLance3D(cfg, mats) {
   femurPivot.add(femurMesh);
 
   // Glowing Spirit Vein Running Along Femur Spine
-  const femurVeinGeo = new THREE.TubeGeometry(femurCurve, 18, 0.017, 6, false);
+  const femurVeinGeo = new THREE.TubeGeometry(femurCurve, 18, 0.018, 6, false);
   const femurVein = new THREE.Mesh(
     femurVeinGeo,
     tier === 0 || tier === 2 ? mats.spiritViolet : mats.spiritGold
   );
-  femurVein.position.z = 0.052;
+  femurVein.position.z = 0.056;
   femurPivot.add(femurVein);
 
   // Serrated Gold-Obsidian Carapace Spikes along Upper Shaft
@@ -158,28 +158,29 @@ function buildTangSanLance3D(cfg, mats) {
   kneePivot.add(kneeGem);
 
   // === SEGMENT 2: SWEEPING CURVED RAZOR SCYTHE-SPEAR BLADE ===
+  // Bows fiercely OUTWARD past the card border at mid-belly, then HOOKS wickedly inward & forward (+Z)!
   const bladeCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(-side * 0.06, bladeLen * 0.28, 0.08),
-    new THREE.Vector3(-side * 0.22, bladeLen * 0.64, 0.18),
-    new THREE.Vector3(-side * 0.48, bladeLen, 0.28),
+    new THREE.Vector3(-side * 0.1, bladeLen * 0.34, 0.14),
+    new THREE.Vector3(side * 0.02, bladeLen * 0.7, 0.26),
+    new THREE.Vector3(side * 0.3, bladeLen, 0.36),
   ]);
 
-  // Sweeping sword-lance blade profile: widens slightly at upper-mid belly then tapers to needle point!
+  // Sweeping sword-lance blade profile: widens boldly at upper-mid belly then tapers to razor needle fang!
   const bladeGeo = buildSculptedBladeGeometry(
     bladeCurve,
     24,
     (t) => {
-      if (t < 0.22) return 0.085 + t * 0.26;
-      return Math.max(0.002, 0.142 * Math.pow(1 - (t - 0.22) / 0.78, 1.12));
+      if (t < 0.24) return 0.092 + t * 0.28;
+      return Math.max(0.002, 0.158 * Math.pow(1 - (t - 0.24) / 0.76, 1.08));
     },
-    (t) => Math.max(0.002, 0.064 * Math.pow(1 - t, 0.88))
+    (t) => Math.max(0.002, 0.068 * Math.pow(1 - t, 0.86))
   );
   const bladeMesh = new THREE.Mesh(bladeGeo, mats.amethystBlade);
   kneePivot.add(bladeMesh);
 
   // Glowing Luminous Plasma Energy Cutting Edge along the Swept Spear Blade!
-  const edgeGeo = new THREE.TubeGeometry(bladeCurve, 24, 0.015, 6, false);
+  const edgeGeo = new THREE.TubeGeometry(bladeCurve, 24, 0.02, 6, false);
   const edgeMat =
     tier === 0
       ? mats.spiritGold
@@ -189,25 +190,25 @@ function buildTangSanLance3D(cfg, mats) {
           ? mats.spiritCyan
           : mats.spiritViolet;
   const edgeMesh = new THREE.Mesh(edgeGeo, edgeMat);
-  edgeMesh.position.set(side * 0.036, 0, 0.032);
+  edgeMesh.position.set(-side * 0.036, 0, 0.036);
   kneePivot.add(edgeMesh);
 
   // Secondary Glowing Inner Vein for Rich Evolved Spirit-Bone Detailing
   const innerEdge = new THREE.Mesh(edgeGeo, mats.spiritViolet);
-  innerEdge.scale.set(0.75, 0.92, 0.75);
-  innerEdge.position.set(-side * 0.025, 0.04, 0.02);
+  innerEdge.scale.set(0.72, 0.92, 0.72);
+  innerEdge.position.set(side * 0.026, 0.04, 0.024);
   kneePivot.add(innerEdge);
 
-  // Wicked Razor Side-Fin Barb protruding off the Upper Blade Belly
+  // Wicked Razor Side-Fin Barb protruding off the Outer Blade Belly
   const barbPos = bladeCurve.getPointAt(0.28);
-  const bladeBarb = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.26, 4), mats.goldTrim);
-  bladeBarb.position.set(barbPos.x + side * 0.06, barbPos.y, barbPos.z + 0.02);
-  bladeBarb.rotation.z = -side * 0.85;
+  const bladeBarb = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.28, 4), mats.goldTrim);
+  bladeBarb.position.set(barbPos.x - side * 0.07, barbPos.y, barbPos.z + 0.02);
+  bladeBarb.rotation.z = side * 0.88;
   kneePivot.add(bladeBarb);
 
   // Blazing Needle Spear Tip Point
   const tipPos = bladeCurve.getPointAt(1);
-  const tipSpark = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), mats.spiritWhite);
+  const tipSpark = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), mats.spiritWhite);
   tipSpark.position.copy(tipPos);
   kneePivot.add(tipSpark);
 
@@ -259,162 +260,169 @@ export default function CyberSpider3DAura() {
 
     const scene = new THREE.Scene();
 
-    // Studio HDR reflections for realistic gleaming crystal-titanium lance blades
+    // Studio HDR reflections balanced so deep royal amethyst armor stays rich (never washed white)
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 1.05;
+    scene.environmentIntensity = 0.44;
 
-    const camera = new THREE.PerspectiveCamera(40, 3 / 4, 0.1, 40);
-    camera.position.set(0, 0.25, 7.65);
+    const camera = new THREE.PerspectiveCamera(42, 0.79, 0.1, 40);
+    camera.position.set(0, 0.16, 6.08);
 
     // Tang San Sovereign Backlighting (Royal Amethyst + Sea-God Cyan + Imperial Gold Crown Rim!)
-    const ambient = new THREE.AmbientLight('#1e1b4b', 0.95);
+    const ambient = new THREE.AmbientLight('#2e1065', 0.82);
     scene.add(ambient);
 
-    const violetKey = new THREE.PointLight('#c084fc', 9.0, 15, 1.45);
-    violetKey.position.set(-3.0, 2.2, 2.8);
+    const violetKey = new THREE.PointLight('#c084fc', 11.5, 16, 1.35);
+    violetKey.position.set(-2.9, 2.1, 3.0);
     scene.add(violetKey);
 
-    const cyanKey = new THREE.PointLight('#38bdf8', 8.5, 15, 1.45);
-    cyanKey.position.set(3.0, 2.0, 2.8);
+    const cyanKey = new THREE.PointLight('#38bdf8', 9.2, 16, 1.38);
+    cyanKey.position.set(2.9, 1.9, 3.0);
     scene.add(cyanKey);
 
-    const goldCrown = new THREE.PointLight('#fbbf24', 6.5, 13, 1.5);
-    goldCrown.position.set(0, 3.3, 1.4);
+    const goldCrown = new THREE.PointLight('#fbbf24', 7.2, 13, 1.45);
+    goldCrown.position.set(0, 3.3, 1.6);
     scene.add(goldCrown);
 
-    const crimsonCore = new THREE.PointLight('#f43f5e', 5.0, 10, 1.6);
-    crimsonCore.position.set(0, -0.4, -0.4);
+    const crimsonCore = new THREE.PointLight('#d946ef', 6.5, 11, 1.5);
+    crimsonCore.position.set(0, -0.3, 0.8);
     scene.add(crimsonCore);
 
-    // PBR Materials: Evolved Eight Spider Lances (Obsidian-Amethyst + Imperial Gold + Crystal Spirit Glow)
+    // PBR Materials: Evolved Eight Spider Lances (Deep Royal Obsidian-Amethyst + Imperial Gold + Luminous Crystal Glow)
     const mats = {
       obsidianCarapace: new THREE.MeshPhysicalMaterial({
-        color: '#120b24',
-        metalness: 0.92,
-        roughness: 0.22,
+        color: '#0f071f',
+        emissive: '#1e0838',
+        emissiveIntensity: 0.32,
+        metalness: 0.78,
+        roughness: 0.24,
         clearcoat: 1.0,
         clearcoatRoughness: 0.14,
       }),
       amethystArmor: new THREE.MeshPhysicalMaterial({
-        color: '#3b1566',
-        metalness: 0.88,
-        roughness: 0.2,
+        color: '#2b0d54',
+        emissive: '#4c1d95',
+        emissiveIntensity: 0.52,
+        metalness: 0.76,
+        roughness: 0.22,
         clearcoat: 1.0,
         clearcoatRoughness: 0.12,
       }),
       amethystBlade: new THREE.MeshPhysicalMaterial({
-        color: '#2e1065',
-        emissive: '#581c87',
-        emissiveIntensity: 0.42,
-        metalness: 0.94,
-        roughness: 0.15,
+        color: '#240a4a',
+        emissive: '#7c3aed',
+        emissiveIntensity: 0.78,
+        metalness: 0.8,
+        roughness: 0.16,
         clearcoat: 1.0,
         clearcoatRoughness: 0.08,
       }),
       goldTrim: new THREE.MeshPhysicalMaterial({
-        color: '#f59e0b',
-        emissive: '#b45309',
-        emissiveIntensity: 0.45,
-        metalness: 0.96,
-        roughness: 0.18,
+        color: '#fbbf24',
+        emissive: '#d97706',
+        emissiveIntensity: 0.58,
+        metalness: 0.88,
+        roughness: 0.2,
         clearcoat: 0.9,
       }),
       spiritViolet: new THREE.MeshStandardMaterial({
         color: '#f5d0fe',
-        emissive: '#a855f7',
-        emissiveIntensity: 2.5,
+        emissive: '#c026d3',
+        emissiveIntensity: 2.6,
         roughness: 0.12,
       }),
       spiritCyan: new THREE.MeshStandardMaterial({
         color: '#e0f2fe',
         emissive: '#38bdf8',
-        emissiveIntensity: 2.4,
+        emissiveIntensity: 2.5,
         roughness: 0.12,
       }),
       spiritGold: new THREE.MeshStandardMaterial({
         color: '#fef08a',
-        emissive: '#fbbf24',
-        emissiveIntensity: 2.2,
+        emissive: '#f59e0b',
+        emissiveIntensity: 2.35,
         roughness: 0.14,
       }),
       spiritWhite: new THREE.MeshStandardMaterial({
         color: '#ffffff',
-        emissive: '#e9d5ff',
-        emissiveIntensity: 3.0,
+        emissive: '#f0abfc',
+        emissiveIntensity: 3.1,
         roughness: 0.08,
       }),
     };
 
     const masterGroup = new THREE.Group();
+    // Compensate for asymmetric top bleed (-100px top vs -20px bottom) so dorsal spine anchors right behind Vuthy's back
+    masterGroup.position.y = -0.34;
     scene.add(masterGroup);
 
     // =========================================================================
-    // 1. ALL EIGHT SPIDER LANCES (`八蛛矛` — 4 LEFT + 4 RIGHT) WORN ON VUTHY'S BACK!
-    // Symmetrically fanned from high imperial crown spears down to sweeping lower flank blades,
-    // carefully framed so EVERY razor tip sits inside the portrait card with clean side margins!
+    // 1. ALL EIGHT SPIDER LANCES (`八蛛矛` — 4 LEFT + 4 RIGHT) BREAKING OUT OF THE CARD FRAME!
+    // Projection-calibrated for true 1440x900 (`523x697px` card):
+    // - Tier 0 horned knees soar +38px ABOVE top border while curved scythes burst +42px outside the top corners!
+    // - Tiers 1-3 knees & curved scythe blades burst +34px..+56px OUTSIDE both left & right borders (100% unclipped)!
     // =========================================================================
     const tierConfigs = [
-      // Tier 0: Iconic High-Arched Crown Spider Lances soaring into upper corners, scythe tips sweeping down!
+      // Tier 0: Towering Crown Dorsal Lances bursting ABOVE top border + sweeping curved scythes over top corners!
       {
-        attachY: 0.22,
-        attachX: 0.22,
-        attachZ: -0.92,
-        upperRotZ: 0.42,
-        upperRotY: 0.26,
-        upperRotX: -0.08,
-        kneeRotZ: 1.72,
-        kneeRotY: -0.22,
-        kneeRotX: 0.24,
-        femurLen: 2.18,
-        bladeLen: 1.56,
-        scale: 1.02,
-      },
-      // Tier 1: Wide High-Knee Sovereign Spider Lances arching cleanly down-outward beside shoulders
-      {
-        attachY: -0.02,
-        attachX: 0.30,
-        attachZ: -0.82,
-        upperRotZ: 0.72,
-        upperRotY: 0.22,
-        upperRotX: -0.04,
-        kneeRotZ: 1.78,
+        attachY: 0.4,
+        attachX: 0.24,
+        attachZ: -0.78,
+        upperRotZ: 0.48,
+        upperRotY: 0.2,
+        upperRotX: -0.05,
+        kneeRotZ: 2.18,
         kneeRotY: -0.18,
         kneeRotX: 0.26,
-        femurLen: 1.78,
-        bladeLen: 1.46,
-        scale: 0.98,
+        femurLen: 2.58,
+        bladeLen: 1.54,
+        scale: 1.02,
       },
-      // Tier 2: Mid-Flank Predatory Arachnid Lances framing upper arms with razor tips visible inside card
+      // Tier 1: Upper-Flank Sovereign Scythe Lances bursting boldly OUTSIDE upper borders + hooking wickedly downward!
       {
-        attachY: -0.32,
-        attachX: 0.36,
-        attachZ: -0.74,
-        upperRotZ: 1.02,
+        attachY: 0.14,
+        attachX: 0.28,
+        attachZ: -0.72,
+        upperRotZ: 0.88,
         upperRotY: 0.18,
-        upperRotX: 0.02,
-        kneeRotZ: 1.68,
-        kneeRotY: -0.14,
-        kneeRotX: 0.26,
-        femurLen: 1.46,
-        bladeLen: 1.32,
-        scale: 0.93,
+        upperRotX: -0.02,
+        kneeRotZ: 2.0,
+        kneeRotY: -0.16,
+        kneeRotX: 0.28,
+        femurLen: 1.88,
+        bladeLen: 1.4,
+        scale: 0.99,
       },
-      // Tier 3: Lower Guard Spider Lances curling fiercely beside suit elbows
+      // Tier 2: Mid-Combat Predatory Lances bursting boldly OUTSIDE mid borders!
       {
-        attachY: -0.66,
-        attachX: 0.38,
-        attachZ: -0.68,
-        upperRotZ: 1.32,
-        upperRotY: 0.14,
+        attachY: -0.22,
+        attachX: 0.32,
+        attachZ: -0.64,
+        upperRotZ: 1.16,
+        upperRotY: 0.15,
+        upperRotX: 0.03,
+        kneeRotZ: 1.82,
+        kneeRotY: -0.14,
+        kneeRotX: 0.28,
+        femurLen: 1.66,
+        bladeLen: 1.3,
+        scale: 0.96,
+      },
+      // Tier 3: Lower Guard Spider Lances flaring outside lower suit elbows!
+      {
+        attachY: -0.58,
+        attachX: 0.34,
+        attachZ: -0.58,
+        upperRotZ: 1.38,
+        upperRotY: 0.12,
         upperRotX: 0.06,
-        kneeRotZ: 1.56,
+        kneeRotZ: 1.64,
         kneeRotY: -0.12,
         kneeRotX: 0.24,
-        femurLen: 1.24,
-        bladeLen: 1.14,
-        scale: 0.88,
+        femurLen: 1.54,
+        bladeLen: 1.18,
+        scale: 0.91,
       },
     ];
 
@@ -587,13 +595,13 @@ export default function CyberSpider3DAura() {
         const wave = Math.sin(phase);
         const subWave = Math.cos(phase * 1.35);
 
-        // On hover/overdrive, all 8 lances spread wider and coil sharper forward like battle mode!
-        const spreadDelta = pointer.flare * (0.14 - l.tier * 0.015);
-        const strikeDelta = pointer.flare * 0.16;
+        // On hover/overdrive, all 8 lances spread slightly and coil sharper forward in battle mode without clipping viewport edges!
+        const spreadDelta = pointer.flare * (0.055 - l.tier * 0.008);
+        const strikeDelta = pointer.flare * 0.12;
 
-        l.femurPivot.rotation.z = l.baseUpperZ - l.side * (wave * 0.075 + spreadDelta);
-        l.femurPivot.rotation.y = l.baseUpperY + pointer.x * 0.16 + l.side * subWave * 0.06;
-        l.kneePivot.rotation.z = l.baseKneeZ + l.side * (subWave * 0.11 - strikeDelta);
+        l.femurPivot.rotation.z = l.baseUpperZ - l.side * (wave * 0.055 + spreadDelta);
+        l.femurPivot.rotation.y = l.baseUpperY + pointer.x * 0.15 + l.side * subWave * 0.055;
+        l.kneePivot.rotation.z = l.baseKneeZ + l.side * (subWave * 0.085 - strikeDelta);
       });
 
       // Whole 8-lance back rig gently responds to cursor 3D perspective

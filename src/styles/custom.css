@@ -6813,9 +6813,42 @@ html.aura-max-active .g5-aura-flame-ring {
   stroke: #7dd3fc;
 }
 
-/* ---------- 3D PBR Electronic Iron-Spider Aura Portrait Layering (#about) ---------- */
+/* ---------- 3D PBR Tang San Eight Spider Lances Pop-Out Portrait Stage (#about) ---------- */
 
-.about-portrait-3d-aura {
+#about {
+  overflow-x: clip;
+}
+
+.about-portrait-col {
+  position: relative;
+  z-index: 3;
+}
+
+.about-bento-right-col {
+  position: relative;
+  z-index: 4;
+}
+
+.about-portrait-popout-frame {
+  overflow: visible !important;
+}
+
+.about-portrait-popout-inner,
+.about-portrait-popout-stage {
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+.about-portrait-popout-inner > .saga-tilt-glare {
+  border-radius: calc(var(--radius-xl) - 2px);
+}
+
+.about-portrait-studio-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: calc(var(--radius-xl) - 2px);
+  overflow: hidden;
   background:
     radial-gradient(circle at 50% 24%, rgba(168, 85, 247, 0.24), transparent 52%),
     radial-gradient(circle at 22% 38%, rgba(244, 63, 94, 0.18), transparent 48%),
@@ -6823,12 +6856,14 @@ html.aura-max-active .g5-aura-flame-ring {
     radial-gradient(circle at 50% 42%, #141736 0%, #070b1e 64%, #03050f 100%);
 }
 
+/* Expanded Unclipped 3D Pop-Out Bleed Stage: Lances break 100px ABOVE and 120px LEFT/RIGHT outside the card! */
 .cyber-spider-3d-stage {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 1;
+  top: -100px;
+  left: -120px;
+  right: -120px;
+  bottom: -20px;
+  z-index: 2;
   pointer-events: none;
 }
 
@@ -6836,6 +6871,15 @@ html.aura-max-active .g5-aura-flame-ring {
   display: block;
   width: 100% !important;
   height: 100% !important;
+}
+
+.about-portrait-fg-clip {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: calc(var(--radius-xl) - 2px);
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .about-portrait-exact-cutout {
@@ -6856,6 +6900,15 @@ html.aura-max-active .g5-aura-flame-ring {
   background:
     linear-gradient(180deg, rgba(4, 8, 18, 0.06) 0%, transparent 22%, transparent 72%, rgba(4, 8, 18, 0.96) 96%),
     radial-gradient(ellipse at 50% 44%, transparent 58%, rgba(4, 8, 18, 0.5) 100%);
+}
+
+@media (max-width: 991.98px) {
+  .cyber-spider-3d-stage {
+    top: -48px;
+    left: -24px;
+    right: -24px;
+    bottom: 0;
+  }
 }
 
 @keyframes vascPulseFlow {

@@ -171,19 +171,22 @@ export default function About({ lang, cinemaMotionEnabled = true }) {
         </div>
 
         <div className="row g-4 align-items-stretch mb-4 about-vascular-layer">
-          {/* Formal 3:4 Executive Portrait Card */}
-          <div className="col-lg-5 about-stagger-item">
-            <div className="blue-beam-frame about-portrait-card-wrap h-100">
-              <TiltCard className="blue-beam-inner" maxTilt={5}>
-                <div className="about-portrait-frame about-portrait-3d-aura h-100">
+          {/* Formal 3:4 Executive Portrait Card with 3D Pop-Out Tang San Eight Spider Lances */}
+          <div className="col-lg-5 about-stagger-item about-portrait-col">
+            <div className="blue-beam-frame about-portrait-card-wrap about-portrait-popout-frame h-100">
+              <TiltCard className="blue-beam-inner about-portrait-popout-inner" maxTilt={4}>
+                <div className="about-portrait-frame about-portrait-3d-aura about-portrait-popout-stage h-100">
+                  <div className="about-portrait-studio-bg" aria-hidden="true" />
                   <CyberSpider3DAura />
-                  <img
-                    src="/images/vuthy-cutout.png"
-                    alt={`${profile.fullName} — Formal Studio Portrait`}
-                    className="about-portrait-img about-portrait-exact-cutout"
-                    draggable={false}
-                  />
-                  <div className="about-portrait-aura-vignette" aria-hidden="true" />
+                  <div className="about-portrait-fg-clip">
+                    <img
+                      src="/images/vuthy-cutout.png"
+                      alt={`${profile.fullName} — Formal Studio Portrait`}
+                      className="about-portrait-img about-portrait-exact-cutout"
+                      draggable={false}
+                    />
+                    <div className="about-portrait-aura-vignette" aria-hidden="true" />
+                  </div>
                   <div className="about-portrait-caption">
                     <div className="d-flex align-items-center gap-2 min-w-0">
                       <ItMajorLogo size={34} />
@@ -204,8 +207,8 @@ export default function About({ lang, cinemaMotionEnabled = true }) {
             </div>
           </div>
 
-          {/* Right Bento: Live IDE Code Inspector + Bio Narrative */}
-          <div className="col-lg-7 d-flex flex-column gap-4">
+          {/* Right Bento: Live IDE Code Inspector + Bio Narrative (sits above right pop-out tips) */}
+          <div className="col-lg-7 d-flex flex-column gap-4 about-bento-right-col">
             <div className="blue-beam-frame about-ide-card-wrap about-stagger-item">
               <div className="blue-beam-inner ide-window">
                 <div className="ide-topbar">
