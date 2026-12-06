@@ -6850,19 +6850,19 @@ html.aura-max-active .g5-aura-flame-ring {
   border-radius: calc(var(--radius-xl) - 2px);
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 24%, rgba(168, 85, 247, 0.24), transparent 52%),
-    radial-gradient(circle at 22% 38%, rgba(244, 63, 94, 0.18), transparent 48%),
-    radial-gradient(circle at 78% 38%, rgba(56, 189, 248, 0.22), transparent 50%),
-    radial-gradient(circle at 50% 42%, #141736 0%, #070b1e 64%, #03050f 100%);
+    radial-gradient(circle at 50% 28%, rgba(126, 34, 206, 0.22), transparent 50%),
+    radial-gradient(circle at 24% 46%, rgba(190, 18, 60, 0.14), transparent 46%),
+    radial-gradient(circle at 76% 42%, rgba(56, 189, 248, 0.16), transparent 48%),
+    radial-gradient(circle at 50% 42%, #10112a 0%, #060816 62%, #02030a 100%);
 }
 
-/* Expanded Unclipped 3D Pop-Out Bleed Stage: Lances break 100px ABOVE and 120px LEFT/RIGHT outside the card! */
+/* Expanded Unclipped 3D Pop-Out Bleed Stage: Authentic Tang San 8 Spider Lances burst 105px ABOVE and 120px LEFT/RIGHT outside the card! */
 .cyber-spider-3d-stage {
   position: absolute;
-  top: -100px;
+  top: -105px;
   left: -120px;
   right: -120px;
-  bottom: -20px;
+  bottom: -25px;
   z-index: 2;
   pointer-events: none;
 }
