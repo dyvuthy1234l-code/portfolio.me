@@ -584,40 +584,21 @@ export default function SectionChipCircuitWeb({
       {geom.traces.map((t) => (
         <g key={t.id}>
           <path className={`chip-trace-aura chip-aura-${t.kind}`} d={t.d} />
-          <path className={`chip-trace-sheath chip-sheath-${t.kind}`} d={t.d} />
           <path className={`chip-trace-base chip-base-${t.kind}`} d={t.d} />
           <path className={`chip-trace-pulse chip-pulse-${t.kind} ${t.speed}`} d={t.d} />
-          <path className={`chip-trace-counter chip-counter-${t.kind} ${t.speed}`} d={t.d} />
         </g>
       ))}
 
-      {geom.chips.map((c, idx) => {
-        const PREFIX =
-          variant === 'skills'
-            ? 'STK'
-            : variant === 'projects'
-              ? 'HLO'
-              : variant === 'experience'
-                ? 'EXP'
-                : variant === 'education'
-                  ? 'EDU'
-                  : 'TX';
-        return (
-          <g key={idx} className={`chip-ic-pkg chip-ic-${c.kind}`} transform={`translate(${c.x}, ${c.y})`}>
-            <line className="chip-ic-leg" x1="-10.5" y1="-3.2" x2="10.5" y2="-3.2" />
-            <line className="chip-ic-leg" x1="-10.5" y1="3.2" x2="10.5" y2="3.2" />
-            <line className="chip-ic-leg" x1="-3.2" y1="-10.5" x2="-3.2" y2="10.5" />
-            <line className="chip-ic-leg" x1="3.2" y1="-10.5" x2="3.2" y2="10.5" />
-            <rect className="chip-ic-body" x="-7" y="-7" width="14" height="14" rx="2" />
-            <rect className="chip-ic-die" x="-2.8" y="-2.8" width="5.6" height="5.6" rx="0.9" />
-            {idx < 3 ? (
-              <text className="chip-ic-label" x="12" y="-7">
-                {`${PREFIX}_0${idx + 1}`}
-              </text>
-            ) : null}
-          </g>
-        );
-      })}
+      {geom.chips.map((c, idx) => (
+        <g key={idx} className={`chip-ic-pkg chip-ic-${c.kind}`} transform={`translate(${c.x}, ${c.y})`}>
+          <line className="chip-ic-leg" x1="-8.5" y1="-2.5" x2="8.5" y2="-2.5" />
+          <line className="chip-ic-leg" x1="-8.5" y1="2.5" x2="8.5" y2="2.5" />
+          <line className="chip-ic-leg" x1="-2.5" y1="-8.5" x2="-2.5" y2="8.5" />
+          <line className="chip-ic-leg" x1="2.5" y1="-8.5" x2="2.5" y2="8.5" />
+          <rect className="chip-ic-body" x="-5.5" y="-5.5" width="11" height="11" rx="2" />
+          <rect className="chip-ic-die" x="-2" y="-2" width="4" height="4" rx="0.8" />
+        </g>
+      ))}
 
       {geom.vias.map((v, idx) => (
         <g key={idx}>

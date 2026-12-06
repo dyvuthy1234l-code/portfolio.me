@@ -116,7 +116,7 @@ export default function App() {
       {/* GPU-accelerated Three.js 3D Solar System WebGL Scene */}
       <ThreeSceneCanvas shapeMode={shapeMode} paused={anyModalOpen} />
       <AuraOverdriveEngine enabled={auraMaxEnabled} paused={anyModalOpen} />
-      <QuantumChipOverdriveCanvas paused={anyModalOpen} lang={lang} />
+      <QuantumChipOverdriveCanvas paused={anyModalOpen} />
       <div className="ambient-tech-grid" aria-hidden="true" />
 
       <Preloader />
