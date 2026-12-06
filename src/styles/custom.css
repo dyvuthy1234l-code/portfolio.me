@@ -6813,6 +6813,50 @@ html.aura-max-active .g5-aura-flame-ring {
   stroke: #7dd3fc;
 }
 
+/* ---------- 3D PBR Electronic Iron-Spider Aura Portrait Layering (#about) ---------- */
+
+.about-portrait-3d-aura {
+  background:
+    radial-gradient(circle at 26% 32%, rgba(225, 29, 72, 0.24), transparent 52%),
+    radial-gradient(circle at 74% 32%, rgba(56, 189, 248, 0.24), transparent 52%),
+    radial-gradient(circle at 50% 42%, #13223b 0%, #070f20 62%, #030711 100%);
+}
+
+.cyber-spider-3d-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cyber-spider-3d-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.about-portrait-exact-cutout {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 15%;
+  pointer-events: none;
+}
+
+.about-portrait-aura-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 8, 18, 0.06) 0%, transparent 22%, transparent 72%, rgba(4, 8, 18, 0.96) 96%),
+    radial-gradient(ellipse at 50% 44%, transparent 58%, rgba(4, 8, 18, 0.5) 100%);
+}
+
 @keyframes vascPulseFlow {
   from {
     stroke-dashoffset: 190;
